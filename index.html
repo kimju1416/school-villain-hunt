@@ -378,7 +378,7 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
 <script src="tex2.js?v=2" onerror="__soft()"></script><script>__ld(1)</script>
 <script src="tex3.js" onerror="__soft()"></script><script>__ld(2)</script>
 <script src="tex4.js" onerror="__soft()"></script><script>__ld(3)</script>
-<script src="char.js?v=5" onerror="__soft()"></script><script>__ld(4)</script>
+<script src="char.js?v=6" onerror="__soft()"></script><script>__ld(4)</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module" id="main">
 import * as THREE from 'three';
@@ -1294,9 +1294,9 @@ function skinChar(ch){
   if(k.chest){
     if(o.pack){const c=boneHold(k,k.chest,0,.09,-.185,sc);part(GEO.box,o.pack,0,0,0,c,.29,.37,.13);part(GEO.box,'#1E1E22',0,-.06,-.075,c,.21,.15,.03,false);part(GEO.box,'#1E1E22',0,.2,.02,c,.1,.03,.03,false);bake(c);}   // 책가방 (한 덩어리로 합쳐 그리는 횟수를 줄인다)
     if(o.bell){const c=boneHold(k,k.chest,0,.15,-.16,sc);part(GEO.cone,'#D9A520',0,0,0,c,.17,.3,.17);part(GEO.sph,'#B8860B',0,-.17,0,c,.05,.05,.05,false);}
-    if(o.whistle){const c=boneHold(k,k.chest,0,.152,.196,sc);   // 티 겉면 앞에 (티가 몸보다 3cm 떠 있다)
-      part(GEO.box,'#D92B2B',.015,0,0,c,.052,.032,.036,false);part(GEO.box,'#D92B2B',.05,.006,0,c,.026,.016,.02,false);part(GEO.box,'#B71F1F',.015,.022,0,c,.01,.014,.01,false);   // 호루라기 몸통·부는 곳·고리
-      for(const sx of[-1,1]){const r=part(GEO.box,'#C42222',.015+sx*.035,.13,-.035,c,.007,.2,.007,false);r.rotation.set(-.37,0,-sx*.32);}}}   // 빨간 끈: 호루라기에서 목 양옆으로
+    if(o.whistle){const c=boneHold(k,k.chest,0,.15,.205,sc);   // 티 겉면 앞에 (티가 몸보다 3cm 떠 있다). 뒤에서 보는 게임 화면에서도 보이게 크게
+      part(GEO.box,'#E3241F',.012,-.012,0,c,.078,.046,.052,false);part(GEO.box,'#E3241F',.066,-.004,0,c,.04,.024,.03,false);part(GEO.box,'#B01A16',.012,.018,0,c,.014,.016,.014,false);   // 호루라기 몸통·부는 곳·고리
+      for(const sx of[-1,1]){const r=part(GEO.box,'#E3241F',.012+sx*.038,.125,-.04,c,.012,.21,.012,false);r.rotation.set(-.4,0,-sx*.34);}}}   // 빨간 끈: 호루라기에서 목 양옆으로
   if(o.band){const b=part(GEO.cyl,'#C0392B',0,.14,0,k.arL,.064,.07,.064,false);b.castShadow=false;}
   m.scale.set(sc*wx,sc*(W>1?1.07:1),sc*wx);m.position.y=-M.y0*sc;
   for(const c of ch.g.children.slice())ch.g.remove(c);ch.g.add(m);
