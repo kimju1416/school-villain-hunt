@@ -1082,6 +1082,116 @@ function skBuild(root){
   for(const b of[k.spine,k.arL,k.arR,k.elL,k.elR,k.thL,k.thR,k.knL,k.knR])k.rest.set(b,{q:wq(b),pInv:wq(b.parent).invert()});
   return k;
 }
+// ───────── 옷 무늬 ─────────
+// 옷 조각(Top·Bottom)의 그림을 «몸의 어느 자리인가»를 보고 직접 그려 넣는다: 깃·넥타이·단추·줄무늬·주머니.
+// 그림이 어떻게 펴져 있든(UV) 삼각형마다 3D 자리를 되짚어 칠하므로 모델을 바꿔도 맞는다. 한 벌은 한 번만 그려 여러 사람이 같이 쓴다
+const LAND={},fitCache={};
+function landOf(key,scene){   // 모델마다 목·어깨·손목·허리 자리를 뼈에서 읽어 둔다 (서 있는 기본 자세, 미터)
+  const b={},v=new THREE.Vector3();scene.traverse(q=>{if(q.isBone){q.getWorldPosition(v);b[q.name]=[v.x,v.y,v.z];}});
+  const bx={};scene.traverse(q=>{if(q.isMesh){q.geometry.computeBoundingBox();bx[q.material.name]=q.geometry.boundingBox;}});
+  const up=b.upperarm_l||[.18,1.35,0],ha=b.hand_l||[.47,1.04,.19],T=bx.Top,B=bx.Bottom;if(!T||!B)return;
+  LAND[key]={nk:(b.neck_01||[0,1.45])[1],sx:up[0],sy:up[1],wx:ha[0],wy:ha[1],wa:T.min.y,zc:(b.spine_03||[0,0,-.03])[2]+.03,bt:B.max.y,fx:(b.foot_l||[.19])[0],fy:(b.foot_l||[0,.085])[1],tx:(b.thigh_l||[.1])[0],ty:(b.thigh_l||[0,.9])[1]};
+}
+const hexRGB=h=>{const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255];};
+// 윗옷 무늬들. c = {x, ax(가운데서 떨어진 거리), y, z, f(앞면인가), arm(팔인가), a(어깨 0 → 손목 1), o(팔 바깥쪽으로 떨어진 거리), nk, wa}. 팔레트의 몇 번 색인지 돌려준다
+const FIT={
+  blazer(c){   // 교복 재킷: 0 재킷 · 1 셔츠 · 2 넥타이 · 3 어두운 선 · 4 금색 단추·학교 표
+    if(c.arm)return c.a>.94?1:c.a>.88?3:0;
+    if(c.y>c.nk-.03)return 1;
+    if(c.f){const vb=c.nk-.25,hw=(c.y-vb)/.22*.085;
+      if(c.y>vb){if(c.ax<hw)return c.ax<(c.y>c.nk-.075?.03:.019)?2:1;if(c.ax<hw+.014)return 3;}
+      else{if(c.ax<.007)return 3;if(hyp(c.x,c.y-vb+.07)<.013||hyp(c.x,c.y-vb+.16)<.013)return 4;}
+      if(c.x>.065&&c.x<.115&&c.y>c.nk-.2&&c.y<c.nk-.15)return 4;
+      if(c.ax>.07&&c.ax<.16&&Math.abs(c.y-c.wa-.12)<.007)return 3;}
+    return c.y<c.wa+.025?3:0;},
+  shirt(c){   // 교복 셔츠(긴팔): 0 셔츠 · 1 넥타이 · 2 옅은 선 · 3 살색(안 씀) · 4 깃 그늘
+    if(c.arm)return c.a>.93?4:0;
+    if(c.y>c.nk-.04)return 4;
+    if(c.f){if(c.ax<.019&&c.y>c.nk-.3)return 1;if(c.ax<.03&&c.y>c.nk-.085)return 1;if(c.ax<.005)return 2;
+      if(c.x>.055&&c.x<.125&&c.y>c.nk-.21&&c.y<c.nk-.13&&(c.x<.061||c.x>.119||c.y<c.nk-.204||c.y>c.nk-.136))return 2;}
+    return 0;},
+  shirtS(c){   // 교복 셔츠(반팔): 팔뚝부터는 살색
+    if(c.arm)return c.a>.36?3:c.a>.31?4:0;return FIT.shirt(c);},
+  open(c){   // 풀어 헤친 셔츠 + 안에 받쳐 입은 티: 0 셔츠 · 1 넥타이(느슨하게) · 2 옅은 선 · 3 살색 · 4 안쪽 티
+    if(c.arm)return c.a>.5?3:c.a>.44?2:0;
+    if(c.f){const hw=.03+(c.y-c.wa)*.16;if(c.ax<hw)return c.ax<.016&&c.y>c.nk-.34&&c.y<c.nk-.1?1:4;if(c.ax<hw+.012)return 2;}
+    return c.y>c.nk-.04?2:0;},
+  gym(c){   // 체육복 윗도리: 0 몸판 · 1 흰 줄 · 2 포인트
+    if(c.arm)return c.a>.92?2:c.o>.028?1:0;
+    if(c.y>c.nk-.05)return 2;if(c.y>c.sy-.015)return 1;
+    if(c.f){if(c.ax<.007)return 1;if(c.x>.06&&c.x<.125&&c.y>c.nk-.2&&c.y<c.nk-.17)return 1;}
+    return c.y<c.wa+.05?2:0;},
+  hoodie(c){   // 후드티: 0 몸판 · 1 어두운 골·주머니 선 · 2 끈
+    if(c.arm)return c.a>.9?1:0;
+    if(c.f){if(Math.abs(c.ax-.034)<.006&&c.y>c.nk-.2&&c.y<c.nk-.04)return 2;
+      if(c.y>c.wa+.05&&c.y<c.wa+.2&&c.ax<.145&&(c.y>c.wa+.192||c.ax>.137))return 1;}
+    else if(c.y>c.nk-.1)return 1;
+    return c.y<c.wa+.05||c.y>c.nk-.03?1:0;},
+  puffer(c){   // 패딩 점퍼: 0 몸판 · 1 누빔 골·시보리 · 2 지퍼 · 3 안에 입은 옷
+    if(c.arm)return c.a>.9?1:((c.a*6.2)%1<.09?1:0);
+    if(c.f){if(c.y>c.nk-.13&&c.ax<(c.y-c.nk+.13)*.75)return 3;if(c.ax<.009)return 2;}
+    if(c.y>c.nk-.04||c.y<c.wa+.05)return 1;
+    return((c.y-c.wa)*10.5)%1<.09?1:0;},
+  aloha(c){   // 꽃무늬 반팔 셔츠: 0 바탕 · 1·2 꽃 · 3 살색 · 4 금목걸이
+    if(c.arm&&c.a>.36)return 3;
+    if(c.f&&!c.arm){const d=c.y-c.nk+.17;if(d>0&&c.ax<d*.55){return Math.abs(hyp(c.ax,(c.y-c.nk+.06)*1.2)-.062)<.006&&c.y<c.nk-.05?4:3;}if(d>0&&c.ax<d*.55+.016)return 2;}
+    const f=sin(c.x*38+sin(c.y*29)*2)*sin(c.y*41+sin(c.z*33)*2)*sin(c.z*37+c.x*9);return f>.4?1:f<-.46?2:0;},
+  suit(c){   // 정장: 0 재킷 · 1 흰 셔츠 · 2 깃 · 3 가슴 손수건
+    if(c.arm)return c.a>.95?1:0;
+    if(c.y>c.nk-.03)return 1;
+    if(c.f){const vb=c.nk-.31,hw=(c.y-vb)/.28*.09;if(c.y>vb){if(c.ax<hw)return 1;if(c.ax<hw+.03)return 2;}else if(c.ax<.007)return 2;
+      if(c.x>.07&&c.x<.12&&c.y>c.nk-.19&&c.y<c.nk-.165)return 3;}
+    return 0;}
+};
+// 바지 무늬들. c = {x, ax, y, z, f, lx(그 높이의 다리 가운데), bt(허리)}
+const LEGFIT={
+  slacks(c){return c.y>c.bt-.045?(c.f&&c.ax<.026?3:2):c.f&&Math.abs(c.ax-c.lx)<.005&&c.y<c.bt-.12?1:0;},   // 0 바지 · 1 다림질 선 · 2 허리띠 · 3 버클
+  track(c){return c.y>c.bt-.04?1:c.ax>c.lx+.035&&Math.abs(c.z-c.zc)<.04?(Math.abs(Math.abs(c.z-c.zc)-.02)<.008?0:2):0;},   // 0 바지 · 1 허리 고무줄 · 2 옆줄
+  jeans(c){if(c.y>c.bt-.045)return c.f&&c.ax<.026?4:3;if(c.y<c.fy+.07)return 1;if(c.f&&c.y>c.bt-.42&&c.y<c.bt-.14&&Math.abs(c.ax-c.lx)<.04)return 1;
+    if(!c.f&&c.y>c.bt-.2&&c.y<c.bt-.08&&Math.abs(c.ax-.11)<.06&&(Math.abs(c.ax-.11)>.052||c.y<c.bt-.19))return 2;return 0;}   // 0 청바지 · 1 물 빠진 자리·접단 · 2 박음질 · 3 허리띠 · 4 버클
+};
+function fitMat(model,part,style,pal){
+  const key=model+part+style+pal.join(''),hit=fitCache[key];if(hit)return hit;
+  const M=MODELS[model],L=LAND[model],fn=(part==='Top'?FIT:LEGFIT)[style];if(!M||!L||!fn)return null;
+  let mesh=null;M.scene.traverse(q=>{if(q.isMesh&&q.material.name===part)mesh=q;});if(!mesh)return null;
+  const g=mesh.geometry,PA=g.attributes.position,UA=g.attributes.uv,IX=g.index,N=part==='Top'?384:256,cv=document.createElement('canvas');cv.width=cv.height=N;
+  const cx=cv.getContext('2d'),im=cx.createImageData(N,N),d=im.data,rgb=pal.map(hexRGB),c={nk:L.nk,wa:L.wa,sy:L.sy,bt:L.bt,zc:L.zc,fy:L.fy};
+  for(let i=0;i<N*N;i++){d[i*4]=rgb[0][0];d[i*4+1]=rgb[0][1];d[i*4+2]=rgb[0][2];d[i*4+3]=255;}
+  const adx=L.wx-L.sx,ady=L.wy-L.sy,al=adx*adx+ady*ady,an=Math.sqrt(al);
+  for(let t=0;t<IX.count;t+=3){const ia=IX.getX(t),ib=IX.getX(t+1),ic=IX.getX(t+2);
+    const ax=UA.getX(ia)*N,ay=UA.getY(ia)*N,bx=UA.getX(ib)*N,by=UA.getY(ib)*N,qx=UA.getX(ic)*N,qy=UA.getY(ic)*N,den=(by-qy)*(ax-qx)+(qx-bx)*(ay-qy);if(Math.abs(den)<1e-7)continue;
+    const e=1.3/Math.sqrt(Math.abs(den)),x0=Math.max(0,Math.floor(Math.min(ax,bx,qx)-1)),x1=Math.min(N-1,Math.ceil(Math.max(ax,bx,qx)+1)),y0=Math.max(0,Math.floor(Math.min(ay,by,qy)-1)),y1=Math.min(N-1,Math.ceil(Math.max(ay,by,qy)+1));
+    const p0x=PA.getX(ia),p0y=PA.getY(ia),p0z=PA.getZ(ia),p1x=PA.getX(ib),p1y=PA.getY(ib),p1z=PA.getZ(ib),p2x=PA.getX(ic),p2y=PA.getY(ic),p2z=PA.getZ(ic);
+    for(let py=y0;py<=y1;py++)for(let px=x0;px<=x1;px++){const sx=px+.5,sy=py+.5,w0=((by-qy)*(sx-qx)+(qx-bx)*(sy-qy))/den,w1=((qy-ay)*(sx-qx)+(ax-qx)*(sy-qy))/den,w2=1-w0-w1;if(w0<-e||w1<-e||w2<-e)continue;
+      const x=w0*p0x+w1*p1x+w2*p2x,y=w0*p0y+w1*p1y+w2*p2y,z=w0*p0z+w1*p1z+w2*p2z;c.x=x;c.ax=Math.abs(x);c.y=y;c.z=z;c.f=z>L.zc;
+      if(part==='Top'){const rx=c.ax-L.sx,ry=y-L.sy;c.a=(rx*adx+ry*ady)/al;c.o=(rx*-ady+ry*adx)/an;c.arm=c.a>.1&&c.ax>L.sx*.9&&Math.abs(c.o)<.11;}
+      else c.lx=lerp(L.fx,L.tx,clamp((y-L.fy)/(L.ty-L.fy),0,1));
+      const k=rgb[fn(c)]||rgb[0],o=(py*N+px)*4;d[o]=k[0];d[o+1]=k[1];d[o+2]=k[2];}}
+  cx.putImageData(im,0,0);const tex=new THREE.CanvasTexture(cv);tex.flipY=false;tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
+  const mt=mesh.material.clone();mt.map=tex;mt.color.set('#ffffff');return fitCache[key]=mt;
+}
+// 차림새 묶음: 윗옷 무늬·색, 바지 무늬·색, 소품. pick으로 하나 골라 makeChar에 넘긴다
+const SKN='#C99C7C',WHT='#F4F1EA',
+  SLK=[['slacks',['#5B616B','#4D535C','#1E1E22','#C9C9C9']],['slacks',['#2B3648','#232C3B','#1E1E22','#C9C9C9']],['slacks',['#3A3D44','#30333A','#1E1E22','#C9C9C9']]],
+  JNS=[['jeans',['#3B5878','#4D6C8E','#2B4159','#3A2A1E','#C9A23A']],['jeans',['#27303C','#333E4C','#1B222B','#1E1E22','#C9C9C9']]],
+  TRK=[['track',['#1F2A44','#182036','#F4F1EA']],['track',['#17181C','#101114','#C8372D']]];
+const dress=(top,leg,x={})=>Object.assign({shirt:top[1][0],pants:leg[1][0],fit:top[0],fitP:top[1],leg:leg[0],legP:leg[1]},x);   // shirt·pants는 모델을 읽기 전 잠깐 보이는 몸과 조각 효과의 색
+const LOOK={
+  student:()=>{const r=Math.random(),pk=Math.random()<.45?pick(['#2B3648','#8E2B2B','#3F6B4F','#2F3A46','#C9952F']):0,
+      t=r<.42?['blazer',[pick(['#1F2A44','#232831']),WHT,pick(['#8E2B2B','#1F4E9E']),'#141A2B','#C9A23A']]:r<.7?['shirt',[WHT,pick(['#8E2B2B','#1F2A44']),'#C9CDD2',SKN,'#DAD6CC']]:r<.86?['shirtS',[WHT,pick(['#8E2B2B','#1F2A44']),'#C9CDD2',SKN,'#DAD6CC']]:['gym',['#1F2A44',WHT,'#C8372D']];
+      return dress(t,t[0]==='gym'?TRK[0]:pick(SLK),{pack:pk,shoe:pick(['#F2F0EA','#2A2A2E','#F2F0EA'])});},
+  bully:()=>{const r=Math.random(),t=r<.4?['open',[WHT,'#8E2B2B','#C9CDD2',SKN,pick(['#17181C','#8E2B2B','#2B3648'])]]:r<.7?['puffer',['#17181C','#0D0E10','#8A8F96',WHT]]:['hoodie',[pick(['#2A2D33','#4A2F2F','#3A4034']),'#17181C','#D9D9D9']];
+      return dress(t,pick(SLK),{dye:Math.random()<.45?pick([[7,4.6,2.2],[5.5,3,1.6],[10,8,4]]):0,shoe:pick(['#C8472F','#F2F0EA','#17181C'])});},
+  tank:()=>dress(['puffer',['#22252B','#111317','#8A8F96','#8E2B2B']],SLK[2],{wide:1.22,shoe:'#C8472F',model:'npc_m'}),
+  loud:()=>dress(['open',[WHT,'#C9A23A','#C9CDD2',SKN,'#17181C']],SLK[1],{dye:[11,8.5,4],shoe:'#C8472F',model:'npc_m'}),
+  dealer:()=>dress(['aloha',['#1E5A63','#E8C24A','#D9583F',SKN,'#D9B23A']],JNS[1],{cap:'#C8372D',shoe:'#2A2A2E',model:'npc_m'}),
+  lookout:()=>dress(['puffer',['#4A4E3A','#2F3225','#8A8F96','#17181C']],JNS[0],{cap:'#D9D4C8',fmask:1,shoe:'#F2F0EA',model:'npc_m'}),
+  boss:()=>dress(['suit',['#141518','#F4F1EA','#2A2C31','#8E2B2B']],SLK[2],{shoe:'#17181C',model:'npc_m'}),
+  vice:()=>dress(['blazer',['#5F6670',WHT,'#2B3648','#474D55','#C9C9C9']],SLK[2],{band:true,shoe:'#1E1E22',glasses:1}),
+  victim:()=>dress(['shirt',[WHT,'#1F2A44','#C9CDD2',SKN,'#DAD6CC']],SLK[1],{pack:'#2B3648'}),
+  civ:()=>{const r=Math.random(),t=r<.3?['hoodie',[pick(['#8E3B3B','#3F5A7A','#C9B38A','#4E6B4A']),'#2A2D33','#E6E6E6']]:r<.55?['puffer',[pick(['#2B2F36','#5D7F8C','#B8683A']),'#1B1D21','#8A8F96',WHT]]:r<.8?(q=>['shirt',[q,q,'#B9BDC2',SKN,'#C9C5BB']])(pick(['#D9D4C8','#BFD0DD','#E6ECF2'])):['suit',[pick(['#3A3F4A','#5A4E42']),WHT,'#2A2C31','#C9C9C9']];
+      return dress(t,Math.random()<.55?pick(JNS):pick(SLK),{shoe:pick(['#2A2A2E','#ECE9E2','#5A4633']),glasses:Math.random()<.2?1:0,cap:Math.random()<.15?pick(['#2B3648','#8E3B3B','#D9D4C8']):0});}
+};
 // 읽어 둔 모델을 사람마다 복제해 옷 색을 입히고, 가면·모자·종 같은 소품은 뼈에 붙인다
 const MODELS={},tintCache={};let chars=[];
 function tint(mt,col){const key=mt.uuid+col;return tintCache[key]||(tintCache[key]=Object.assign(mt.clone(),{color:new THREE.Color(col)}));}
@@ -1095,15 +1205,21 @@ function skinChar(ch){
   m.traverse(q=>{if(!q.isMesh)return;q.castShadow=!q.material.transparent;q.userData.cs=q.castShadow;q.userData.fine=/^(Brows|Eyes|Eyebrows|Eyelashes|Teeth)/.test(q.name);q.frustumCulled=false;
     if(q.isSkinnedMesh){if(!sk0)sk0=q.skeleton;else q.bind(sk0,q.bindMatrix);}
     const n=q.material.name;
-    if(o.model!=='teacher'){if(n==='Top')q.material=tint(q.material,o.shirt);else if(n==='Bottom')q.material=tint(q.material,o.pants);else if(n==='Shoes'&&o.shoe)q.material=tint(q.material,o.shoe);}
+    if(o.model!=='teacher'){if(n==='Top')q.material=(o.fit&&fitMat(o.model,'Top',o.fit,o.fitP))||tint(q.material,o.shirt||'#D9D4C8');else if(n==='Bottom')q.material=(o.leg&&fitMat(o.model,'Bottom',o.leg,o.legP))||tint(q.material,o.pants||'#2B3648');else if(n==='Shoes'&&o.shoe)q.material=tint(q.material,o.shoe);
+      else if(n==='Hair'&&o.dye){const key=q.material.uuid+o.dye.join();q.material=tintCache[key]||(tintCache[key]=Object.assign(q.material.clone(),{color:new THREE.Color().setRGB(o.dye[0],o.dye[1],o.dye[2])}));}}   // 염색 머리: 어두운 머리 그림에 1보다 큰 색을 곱해 밝힌다
     if(o.mask&&(n==='Hair'||n==='Brows'))q.visible=false;});
-  if(k.head&&(o.mask||o.helmet||o.hat)){const hd=boneHold(k,k.head,0,.05,-.02,sc);
+  if(k.head&&(o.mask||o.helmet||o.hat||o.cap||o.fmask||o.glasses)){const hd=boneHold(k,k.head,0,.05,-.02,sc);
+    if(o.cap){part(GEO.hair,o.cap,0,.035,-.012,hd,.118,.142,.134);part(GEO.box,o.cap,0,.058,.15,hd,.15,.014,.12);}   // 야구 모자: 머리 덮개 + 챙
+    if(o.fmask)part(GEO.box,'#EDEDED',0,-.052,.128,hd,.1,.062,.03,false);   // 마스크
+    if(o.glasses){for(const sx of[-1,1])part(GEO.box,'#1E1E22',sx*.034,.012,.139,hd,.046,.03,.008,false);part(GEO.box,'#1E1E22',0,.016,.139,hd,.03,.007,.008,false);}
     if(o.mask){lpart(ellLoft('hood',[[-.17,.001],[-.16,.1,.1],[-.07,.138,.14,-.012],[.04,.15,.152,-.018],[.12,.122,.132,-.022],[.165,.05,.06,-.022],[.172,.001]]),o.hood||o.shirt,hd);
       const f=new THREE.Mesh(GEO.circ,faceMat('mask'));f.scale.set(.104,.118,.104);f.position.set(0,-.004,.138);hd.add(f);}
     if(o.helmet)part(GEO.hair,typeof o.helmet==='string'?o.helmet:'#7C8288',0,.03,-.01,hd,.162,.176,.17);
     if(o.chef){part(GEO.cyl,'#F6F4EF',0,.2,-.01,hd,.15,.12,.15);part(GEO.sph,'#F6F4EF',0,.34,-.01,hd,.2,.14,.2);}
-    if(o.hat){part(GEO.cyl,'#0E0E11',0,.14,0,hd,.21,.025,.21);part(GEO.cyl,'#0E0E11',0,.27,0,hd,.13,.25,.13);}}
+    if(o.hat){part(GEO.cyl,'#0E0E11',0,.14,0,hd,.21,.025,.21);part(GEO.cyl,'#0E0E11',0,.27,0,hd,.13,.25,.13);}
+    bake(hd);}
   if(k.chest){
+    if(o.pack){const c=boneHold(k,k.chest,0,.09,-.185,sc);part(GEO.box,o.pack,0,0,0,c,.29,.37,.13);part(GEO.box,'#1E1E22',0,-.06,-.075,c,.21,.15,.03,false);part(GEO.box,'#1E1E22',0,.2,.02,c,.1,.03,.03,false);bake(c);}   // 책가방 (한 덩어리로 합쳐 그리는 횟수를 줄인다)
     if(o.bell){const c=boneHold(k,k.chest,0,.15,-.16,sc);part(GEO.cone,'#D9A520',0,0,0,c,.17,.3,.17);part(GEO.sph,'#B8860B',0,-.17,0,c,.05,.05,.05,false);}
     if(o.whistle){const c=boneHold(k,k.chest,0,.152,.166,sc);part(GEO.box,'#D92B2B',.015,0,0,c,.045,.065,.03,false);part(GEO.box,'#B71F1F',.015,.045,0,c,.012,.03,.012,false);}}
   if(o.band){const b=part(GEO.cyl,'#C0392B',0,.14,0,k.arL,.064,.07,.064,false);b.castShadow=false;}
@@ -1141,10 +1257,10 @@ const P={x:0,z:74,y:0,vy:0,vx:0,vz:0,yaw:PI,hp:100,st:100,stWait:0,tired:false,i
 // 사람 모델을 읽는다. 읽히는 대로 이미 서 있는 사람들도 바꿔 끼운다 (없거나 못 읽으면 빚어 만든 몸 그대로)
 for(const key of['teacher','npc_m','npc_f']){const src=window.CHAR&&window.CHAR[key];if(!src)continue;
   fetch(src).then(r=>r.arrayBuffer()).then(buf=>new GLTFLoader().parse(buf,'',gl=>{
-    const m=gl.scene;m.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(m);MODELS[key]={scene:m,y0:bx.min.y};
+    const m=gl.scene;m.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(m);MODELS[key]={scene:m,y0:bx.min.y};landOf(key,m);
     for(const ch of chars)if(ch.g.parent&&ch.o.model===key)skinChar(ch);
   },e=>console.warn('사람 모델을 읽지 못했습니다',key,e))).catch(()=>{});}
-let camYaw=PI,camPitch=.22,camDist=7.2,spdK=0;const CAMZ=[1,1.45,.7],CAMK=TOUCH?.84:1;   // 폰은 화면이 작아 카메라를 조금 당긴다
+let camYaw=PI,camPitch=.22,camDist=7.2,spdK=0;const CAMZ=[1,1.45,.7],CAMK=TOUCH?.72:1;   // 폰은 화면이 작아 카메라를 당긴다(사람이 크게 보이게)
 const key={},joy={x:0,y:0,id:-1,ox:0,oy:0};
 let fireHeld=false,jumpHeld=false,target=null,nearAct=null,wasLocked=false,lookId=-1,lookX=0,lookY=0;
 const villains=[],projs=[],coins=[],students=[],enforcers=[],vehicles=[],rings=[],chasers=[];
@@ -1258,7 +1374,7 @@ function vehicleMesh(type,c1='#E9E7E2',c2='#EDEBE6',gang=false){
 function makeVehicle(type,x,z,yaw,c1,c2){const T=VEH[type],g=vehicleMesh(type,c1,c2),v={type,T,g,x,z,yaw,speed:0,r:T.r,hr:T.hitR,hp:100};g.position.set(x,0,z);g.rotation.y=yaw;vehicles.push(v);return v;}
 makeVehicle('car',-107,6.5,PI/2,'#C9CDD2');makeVehicle('suv',-107,13.5,PI/2,'#2F3B49');makeVehicle('car',-107,27.5,PI/2,'#8E2F2A');makeVehicle('car',-107,34.5,PI/2,'#EDEBE6');makeVehicle('suv',-107,41.5,PI/2,'#3F5A46');
 makeVehicle('car',-52,-44,PI/2,'#1E2126');makeVehicle('car',22,68,-PI/2,'#B58B2A');makeVehicle('suv',-74,-27,0,'#C9CDD2');
-makeVehicle('cart',-80,22,PI/2);makeVehicle('cart',12,76,PI);makeVehicle('kick',16,-50,PI/2);makeVehicle('kick',68,-24,0);makeVehicle('kick',-8,73,PI);makeVehicle('truck',-100,-27,PI/2);
+makeVehicle('cart',-80,22,PI/2);makeVehicle('cart',12,76,PI);makeVehicle('kick',16,-50,PI/2);makeVehicle('kick',68,-24,0);makeVehicle('kick',84,-63.5,PI/2);makeVehicle('kick',-8,73,PI);makeVehicle('truck',-100,-27,PI/2);
 makeVehicle('car',36,106.6,PI/2,'#3F5A46');makeVehicle('suv',-70,-106.6,-PI/2,'#8E2F2A');makeVehicle('kick',143,40,0);makeVehicle('car',183.4,-60,0,'#C9CDD2');makeVehicle('cart',-150,120,0);
 // 학교 밖 길을 도는 차들. 안쪽 차로와 바깥 차로가 서로 반대로 돈다. 앞이 막히면 서고, 부딪히면 밀려나지 않는다
 const traffic=[];
@@ -1401,7 +1517,7 @@ function chaseNode(){
 function spawnChaser(){
   const best=chaseNode(),g=vehicleMesh('cart','#F4F6F8');
   BEAC.forEach((mt,i)=>{const l=new THREE.Mesh(GEO.box,mt);l.scale.set(.5,.17,.32);l.position.set(i?.36:-.36,2.44,-.1);g.add(l);});
-  const ch=makeChar({shirt:'#5F6670',pants:'#343A44',hair:'#3A3A3D',band:true,shoe:'#1E1E22',scale:1.03});
+  const ch=makeChar({...LOOK.vice(),scale:1.03});
   chasers.push({g,ch,x:best[0],z:best[1],yaw:Math.atan2(P.x-best[0],P.z-best[1]),speed:0,r:1.3,hr:1.35,stun:0,path:null,pt:0,stuck:0,back:0,hitCd:0,tp:6});
 }
 function dropChaser(c){freeChar(c.ch);const T=VEH.cart;vehicles.push({type:'cart',T,g:c.g,x:c.x,z:c.z,yaw:c.yaw,speed:0,r:T.r,hr:T.hitR,hp:100,tmp:true});}   // 쫓기를 그만둔 카트는 세워 둔 탈것이 된다
@@ -1468,18 +1584,18 @@ function placeTick(dt){
 
 // ───────── 일진 무리와 어른 배후 ─────────
 const VT={   // student가 붙은 쪽은 학생이다. 때리지 않고 붙잡아 세운다. 나머지는 학생에게 담배를 팔고 판을 깔아 주는 어른이다
-  grunt:{name:'껄렁이',student:1,hp:25,r:.5,h:1.8,speed:6.3,aggro:24,coin:5,scale:.95,look:{shirt:'#2A2D33',pants:'#2B3648',shoe:'#C8472F'}},
-  thrower:{name:'던지는 놈',student:1,hp:25,r:.5,h:1.8,speed:5.1,aggro:28,coin:8,scale:.95,look:{shirt:'#5F6670',pants:'#2B3648',shoe:'#F2F0EA'}},
-  tank:{name:'덩치 일진',student:1,hp:125,r:.7,h:2.1,speed:3.7,aggro:26,coin:20,scale:1.1,look:{shirt:'#2A2D33',pants:'#24292C',wide:1.22,shoe:'#C8472F',model:'npc_m'}},
-  boss:{name:'백 선배',big:1,hp:1900,r:.7,h:2.2,speed:4.5,aggro:999,coin:150,scale:1.16,look:{shirt:'#17181C',pants:'#17181C',helmet:'#3A3D44',shoe:'#F2F0EA',model:'npc_m'}},
-  chef:{name:'담배 파는 형',big:1,hp:900,r:.65,h:2.1,speed:4.6,aggro:999,coin:40,scale:1.1,look:{shirt:'#3F4A3A',pants:'#2A2D33',helmet:'#1E1E22',shoe:'#2A2A2E',model:'npc_m'}},
-  faker:{name:'망보는 형',big:1,hp:1000,r:.65,h:2.1,speed:5,aggro:999,coin:40,scale:1.1,look:{shirt:'#4A4038',pants:'#2A2D33',helmet:'#1E1E22',shoe:'#F2F0EA',model:'npc_m'}},
-  loud:{name:'판돈 짱',big:1,student:1,hp:1250,r:.6,h:1.9,speed:5.2,aggro:999,coin:40,scale:1,look:{shirt:'#2A2D33',pants:'#2B3648',shoe:'#C8472F',model:'npc_m'}},
+  grunt:{name:'껄렁이',student:1,hp:25,r:.5,h:1.8,speed:6.3,aggro:24,coin:5,scale:.95,look:'bully'},
+  thrower:{name:'던지는 놈',student:1,hp:25,r:.5,h:1.8,speed:5.1,aggro:28,coin:8,scale:.95,look:'bully'},
+  tank:{name:'덩치 일진',student:1,hp:125,r:.7,h:2.1,speed:3.7,aggro:26,coin:20,scale:1.1,look:'tank'},
+  boss:{name:'백 선배',big:1,hp:1900,r:.7,h:2.2,speed:4.5,aggro:999,coin:150,scale:1.16,look:'boss'},
+  chef:{name:'담배 파는 형',big:1,hp:900,r:.65,h:2.1,speed:4.6,aggro:999,coin:40,scale:1.1,look:'dealer'},
+  faker:{name:'망보는 형',big:1,hp:1000,r:.65,h:2.1,speed:5,aggro:999,coin:40,scale:1.1,look:'lookout'},
+  loud:{name:'판돈 짱',big:1,student:1,hp:1250,r:.6,h:1.9,speed:5.2,aggro:999,coin:40,scale:1,look:'loud'},
   truck:{name:'달아나는 트럭',hp:300,r:2.3,h:3,speed:15.5,aggro:999,coin:60,scale:1}
 };
 function spawnVillain(kind,x,z,o={}){
   const T=VT[kind];
-  const ch=kind==='truck'?{g:vehicleMesh('truck','#23302E','#1E8C7A',false),L:null,s:1}:makeChar({...T.look,scale:T.scale});
+  const ch=kind==='truck'?{g:vehicleMesh('truck','#23302E','#1E8C7A',false),L:null,s:1}:makeChar({...LOOK[T.look](),scale:T.scale});
   const v=Object.assign({kind,T,ch,x,z,px:x,pz:z,pvx:0,pvz:0,y:0,vy:0,yaw:rand(0,6.28),hp:T.hp,maxHp:T.hp,r:T.r,state:'idle',st:rand(1,3),cd:rand(.6,1.6),
     stun:0,dead:false,deadT:0,vx:0,vz:0,walkT:rand(0,6),hx:x,hz:z,tx:x,tz:z,flash:0,ramCd:0,alert:false,act:0,spd:0,mission:false},o);
   villains.push(v);placeVillain(v,.016);return v;
@@ -1489,7 +1605,8 @@ function placeVillain(v,dt){
   const g=v.ch.g;g.position.set(v.x,v.y+(v.lie?.3:v.sit?-.46:0),v.z);g.rotation.y=v.yaw;g.rotation.x=v.sleep||v.lie?-1.45:0;g.scale.setScalar(v.ch.s*(1+v.flash*1.3));
   v.pvx=(v.x-v.px)/dt;v.pvz=(v.z-v.pz)/dt;v.px=v.x;v.pz=v.z;
   if(v.rideG){v.rideG.position.set(v.x,0,v.z);v.rideG.rotation.y=v.yaw;v.spd=0;}   // 킥보드를 탄 놈은 서서 미끄러진다
-  if(v.ch.L){if(v.sit)sitChar(v.ch);else{v.walkT+=dt*v.spd*2.2;poseChar(v.ch,v.walkT,clamp(v.spd/5,0,1)*.8,v.act);}}
+  if(v.ch.L){if(v.sit)sitChar(v.ch);else{v.walkT+=dt*v.spd*2.2;const hk=v.ch.sk?Math.min(1,Math.max(v.flash*6,v.T.big?0:v.stun*1.4)):0;   // 맞거나 붙들리면 몸을 젖히고 팔이 벌어진다
+    poseChar(v.ch,v.walkT,clamp(v.spd/5,0,1)*.8,v.act,0,hk>.05?{aL:.3+.5*hk,eL:-.8,aR:.2+.45*hk,eR:-1,sL:.5*hk,sR:-.5*hk,ln:-.36*hk,tw:.28*hk*(v.pvx*cos(v.yaw)-v.pvz*sin(v.yaw)>0?1:-1)}:undefined);}}
 }
 function stepTo(e,dx,dz,speed,dt){const d=hyp(dx,dz);if(d<1e-4)return;e.x+=dx/d*speed*dt;e.z+=dz/d*speed*dt;e.yaw+=angDiff(Math.atan2(dx,dz),e.yaw)*Math.min(1,dt*10);e.spd=speed;}
 const faceTo=(v,dx,dz,k,dt)=>{v.yaw+=angDiff(Math.atan2(dx,dz),v.yaw)*Math.min(1,dt*k);};
@@ -1587,7 +1704,7 @@ const AI={
       if(v.state==='idle'&&(v.naps||0)<2&&v.hp<v.maxHp*(v.naps?.3:.62)){v.naps=(v.naps||0)+1;v.state='nap';v.st=3.4;say(v.x,v.z,'아이고 배야... 좀 누울게.',2.4,1.7,'boss');banner('꾀병 부리는 중','맞혀서 깨우세요',1.5);return;}
     }
     if(v.state==='ringt'){v.st-=dt;v.act=2.8;v.yaw+=dt*10;if(v.st<=0){const o=rand(0,.78);for(let k=0;k<8;k++){const a=o+k*PI/4;spawnProj('tray','v',v.x+sin(a)*.9,1.25,v.z+cos(a)*.9,sin(a)*13,0,cos(a)*13,10);}sfx.throw();S.shake=Math.max(S.shake,.15);if(--v.n>0)v.st=.75;else{v.state='idle';v.cd=rest;}}return;}
-    if(v.state==='wave'){v.st-=dt;v.flash=.08;v.act=2.8;if(v.st<=0){emitRing(v.x,v.z,true);v.kind==='loud'?sfx.whistle():sfx.bell();S.shake=Math.max(S.shake,.25);if(--v.n>0)v.st=.75;else{v.state='idle';v.cd=rest;}}return;}
+    if(v.state==='wave'){v.st-=dt;v.flash=.08;v.act=2.8;if(v.st<=0){emitRing(v.x,v.z,true);v.kind==='loud'?sfx.whistle():sfx.crash();S.shake=Math.max(S.shake,.25);if(--v.n>0)v.st=.75;else{v.state='idle';v.cd=rest;}}return;}
     if(v.state==='fan'){v.st-=dt;v.act=2.8;faceTo(v,dx,dz,10,dt);if(v.st<=0){for(let k=-2;k<=2;k++)throwTray(v.x,v.z,k*.2,16,10);sfx.throw();if(--v.n>0)v.st=.55;else{v.state='idle';v.cd=rest;}}return;}
     if(v.state!=='idle'){AI.tank(v,dt);return;}
     if(v.cd<=0){
@@ -1633,7 +1750,7 @@ function updateVillains(dt){
       v.deadT+=dt;v.y+=v.vy*dt;v.vy-=22*dt;v.x+=v.vx*dt;v.z+=v.vz*dt;
       if(v.fly>0)for(const o of villains)if(!o.dead&&o!==v&&!o.T.big&&o.kind!=='truck'&&!(o.bowl>S.t)&&hyp(o.x-v.x,o.z-v.z)<o.r+v.r+.35){o.bowl=S.t+.6;hurtVillain(o,16,v.vx,v.vz,7);}   // 차여 날아가는 놈에 맞으면 같이 다친다
       v.ch.g.position.set(v.x,Math.max(0,v.y),v.z);v.ch.g.rotation.x+=dt*13;
-      if(v.deadT>.65){burst(v.x,1.2,v.z,'#F4F1EA',14,6);burst(v.x,1.2,v.z,v.T.look?v.T.look.shirt:'#1E8C7A',10,5);dropCoins(v);removeVillain(v);}
+      if(v.deadT>.65){burst(v.x,1.2,v.z,'#F4F1EA',14,6);burst(v.x,1.2,v.z,(v.ch.o&&v.ch.o.shirt)||'#1E8C7A',10,5);dropCoins(v);removeVillain(v);}
       continue;
     }
     v.flash=Math.max(0,v.flash-dt);v.ramCd-=dt;v.cd-=dt;v.spd=0;v.act=Math.max(0,v.act-dt*4);if(v.fly>0)v.fly-=dt;
@@ -1854,14 +1971,14 @@ function updateCoins(dt){
 const SHIRTS=['#F4F1EA','#E6ECF2','#DCE4EC','#F1EEE4'];
 function spawnStudent(){
   const p=freeSpot(rand(-100,100),rand(-30,78),4);
-  const ch=makeChar({shirt:pick(SHIRTS),pants:pick(['#2B3648','#30343C']),skin:pick(['#E3B58F','#D9A882','#EBC3A0']),hair:pick(['#1B1714','#2A1F18','#141416']),scale:rand(.84,.92)});
+  const ch=makeChar({...LOOK.student(),scale:rand(.84,.92)});
   students.push({ch,x:p.x,z:p.z,yaw:rand(0,6),tx:p.x,tz:p.z,st:rand(0,3),down:0,walkT:rand(0,6),spd:0,r:.42});
 }
 for(let i=0;i<11;i++)spawnStudent();
 function knockStudent(s,why){if(s.down>0)return;s.down=2.4;dmgNum(s.x,2.2,s.z,'민원 +1','b');say(s.x,s.z,pick(s.civ?['아야! 조심 좀 하세요!','어이쿠!','학교에 전화할 겁니다!']:['아야!','왜 저를 맞혀요!','선생님, 아파요!']),1.4,1.6);burst(s.x,1,s.z,'#FFFFFF',5,3);addDemerit(why);}
 // 방 안 학생들: 급식실엔 서성이는 학생, 교실엔 자리에 앉은 학생
-for(let i=0;i<5;i++){const p=roomSpot(ROOMS.cafe,2),ch=makeChar({shirt:pick(SHIRTS),pants:pick(['#2B3648','#30343C']),scale:rand(.84,.92)});students.push({ch,x:p.x,z:p.z,yaw:rand(0,6),tx:p.x,tz:p.z,st:rand(0,3),down:0,walkT:0,spd:0,r:.42,room:'cafe'});}
-for(const p of ROOMS.class.seats){const ch=makeChar({shirt:pick(SHIRTS),pants:pick(['#2B3648','#30343C']),scale:rand(.84,.9)});students.push({ch,x:p[0],z:p[1],yaw:PI,tx:p[0],tz:p[1],st:0,down:0,walkT:0,spd:0,r:.42,room:'class',seat:true});}
+for(let i=0;i<5;i++){const p=roomSpot(ROOMS.cafe,2),ch=makeChar({...LOOK.student(),pack:0,scale:rand(.84,.92)});students.push({ch,x:p.x,z:p.z,yaw:rand(0,6),tx:p.x,tz:p.z,st:rand(0,3),down:0,walkT:0,spd:0,r:.42,room:'cafe'});}
+for(const p of ROOMS.class.seats){const ch=makeChar({...LOOK.student(),pack:0,scale:rand(.84,.9)});students.push({ch,x:p[0],z:p[1],yaw:PI,tx:p[0],tz:p[1],st:0,down:0,walkT:0,spd:0,r:.42,room:'class',seat:true});}
 {const T=(room,x,z,yaw,look,line)=>{const ch=makeChar(Object.assign({pants:'#3A4350',scale:.97},look));students.push({ch,x,z,yaw,tx:x,tz:z,st:0,down:0,walkT:0,spd:0,r:.42,room,stand:true,line});};
   const C=ROOMS.cafe,N=ROOMS.nurse,K=ROOMS.class;
   T('cafe',C.cx+5.2,C.cz-C.d/2+.36,0,{shirt:'#F4F1EA',pants:'#F4F1EA',chef:true},()=>save.mission>2?'배식대 가운데에서 돈가스 받아 가세요.':'요즘 급식비를 뺏기는 애들이 있어요.');
@@ -1873,7 +1990,7 @@ const civPt=(u,off)=>{const hx=146+off,hz=113.3+off,A=2*hx,B=2*hz,d=((u%1)+1)%1*
 const civU=(x,z)=>{let b=0,bd=1e9;for(let i=0;i<260;i++){const q=civPt(i/260,0),d=hyp(q.x-x,q.z-z);if(d<bd){bd=d;b=i/260;}}return b;};
 {const CS=['#3F5A7A','#8E3B3B','#4E6B4A','#C9B38A','#2B2F36','#D9D4C8','#B8683A','#5D7F8C'],CP=['#2B3648','#3A3A3D','#5A4E42','#1E2126','#6B6F76'];
   for(let i=0;i<16;i++){const dir=i%2?1:-1,u=(i/16+rand(0,.04))%1,off=dir*.8,q=civPt(u,off);
-    const ch=makeChar({shirt:pick(CS),pants:pick(CP),hair:pick(['#1B1714','#2A1F18','#4A4038','#141416']),shoe:pick(['#2A2A2E','#ECE9E2','#5A4633']),scale:rand(.95,1.03)});
+    const ch=makeChar({...LOOK.civ(),scale:rand(.95,1.03)});
     students.push({ch,x:q.x,z:q.z,yaw:0,tx:q.x,tz:q.z,st:0,down:0,walkT:rand(0,6),spd:0,r:.42,civ:true,u,dir,off,pace:rand(1.5,2.2)});}}
 // 밀리고 날아가는 물건: 통의자·고깔·쓰레기통. 걷거나 차로 밀거나 공으로 맞히면 움직인다
 const props=[],PK={stool:[GEO.cyl,'#8E99A3',.22,.46],cone:[GEO.cone,'#E8691F',.26,.62],bin:[GEO.cyl,'#5F6670',.3,.8],soccer:[GEO.sph,'#F4F1EA',.34,.34]};
@@ -1948,7 +2065,7 @@ function updateEnforcers(dt){
   if(enforcers.length<want&&S.enfT<=0){
     S.enfT=2.5;const doors=[[-30,-52],[40,-52],[90,-28],[-95,-28],[14,77]];let best=doors[0],bd=-1;
     for(const d of doors){const dd=hyp(d[0]-P.x,d[1]-P.z);if(dd>28&&(bd<0||dd<bd)){bd=dd;best=d;}}
-    const ch=makeChar({shirt:'#5F6670',pants:'#343A44',hair:'#3A3A3D',band:true,shoe:'#1E1E22',scale:1.03});
+    const ch=makeChar({...LOOK.vice(),scale:1.03});
     enforcers.push({ch,x:best[0]+rand(-1,1),z:best[1]+rand(0,2),yaw:0,stun:0,walkT:0,spd:0,r:.5});
     if(S.room){const R=ROOMS[S.room],e=enforcers[enforcers.length-1];e.x=R.cx+rand(-.8,.8);e.z=R.cz+R.d/2-1.4;}
     if(enforcers.length===1)toast(S.room?'교감 선생님이 들어옵니다. 잡히지 않고 버티면 민원이 가라앉습니다.':'교감 선생님이 쫓아옵니다. 멀리 달아나면 민원이 가라앉습니다.');
@@ -2176,6 +2293,7 @@ const fightTick=(m,dt,tx)=>{const b=m.d.boss;$('#bossf').style.width=Math.max(0,
 const DOORG=k=>[ROOMS[k].door[0],ROOMS[k].door[1]+(k==='cafe'?1.6:2.2)];
 // 임무마다 구간(ph)을 차례로 밟는다. room이 있는 구간은 그 방에 들어가서 하고, ck가 있는 구간부터는 실패해도 거기서 다시 한다
 const leftOf=m=>m.v.reduce((n,v)=>n+(v.dead?0:1),0);
+const keyTx=t=>TOUCH?t.replace(/F로 붙잡으세요/g,'큰 단추(붙잡기)로 붙잡으세요').replace(/Q로 피하세요/g,'«피하기» 단추로 피하세요').replace(/점프로 넘으세요/g,'«점프» 단추로 넘으세요'):t;   // 폰에서는 키 이름 대신 단추 이름
 // 임무마다 밟는 차례를 짧게 적은 것. 왼쪽 위 «할 일»과 큰 지도에 나온다 (ph와 개수가 같아야 한다)
 const STEPS=[['체육관 뒤로 가기','담배 피우던 학생 붙잡기','정문 밖 버스 정류장으로 가기','담배 파는 형 혼내 주기'],['도박판 학생 붙잡기','달아나는 판돈 짱 따라잡기'],['급식실로 달려가기','일진 무리 붙잡기','피해 학생을 보건실에 데려다주기'],['트럭을 들이받아 세우기','트럭을 몰아 급식실 앞에 세우기'],['백 선배 혼내 주기','장부를 주워 교무실에 가져다 놓기']];
 function todoHtml(){   // [제목, 목록] 지금 임무의 차례. 임무가 없으면 다음 임무로 가는 길부터
@@ -2198,7 +2316,7 @@ const MISSIONS=[
         tick(m,dt){const n=leftOf(m),r=m.v.find(v=>!v.dead&&v.run);m.text='담배 피우던 학생을 붙잡으세요 · 남은 '+n+'명';m.blip=r?[r.x,r.z]:null;
           if(n&&Math.random()<dt*4)burst(100+rand(-3,3),1.5,-70+rand(-3,3),'#B9BEC4',1,1);if(n)return null;m.pt+=dt;return m.pt>1.2?'next':null;}},
       {ck:1,at:[96,-66],
-        enter(m){setGoal(m,52,105.4,'정문 밖 버스 정류장으로 가세요',5,'버스 정류장');radio('학생','버스 정류장에 있는 형한테 샀어요... 한 갑에 만 원씩요.',3.2);radio('오 교감','학생한테 담배를 파는 어른이 있었군요. 가 봅시다, 강 선생.');},
+        enter(m){setGoal(m,52,105.4,'정문 밖 버스 정류장으로 가세요',5,'버스 정류장');radio('학생','버스 정류장에 있는 형한테 샀어요... 한 갑에 만 원씩요.',3.2);radio('오 교감','학생한테 담배를 파는 어른이 있었군요. 정류장까지는 멉니다. 옆에 세워 둔 킥보드를 타고 가세요.');},
         tick(m){return atGoal(m)?'next':null;}},
       {ck:1,at:[46,104],
         enter(m){const b=spawnVillain('chef',63,110.2,{mission:true,alert:true,sum:0,pi:0,cd:1.4,fled:2,pats:['fan','dash','ring'],yaw:-PI/2});m.v.push(b);m.d.boss=b;$('#bossbar').hidden=false;$('#bossName').textContent=b.T.name;
@@ -2235,7 +2353,7 @@ const MISSIONS=[
           for(let i=0;i<4;i++){const p=roomFar(R,2.2);m.v.push(spawnVillain(i<3?'grunt':'thrower',p.x,p.z,{mission:true,alert:true}));}},
         tick(m,dt){const b=m.d.boss,n=leftOf(m);$('#bossf').style.width=Math.max(0,b.hp/b.maxHp*100)+'%';m.text='일진 무리를 모두 붙잡으세요 · 남은 '+n+'명';if(n)return null;m.pt+=dt;return m.pt>3.9?'next':null;}},   // 마지막에 붙잡힌 학생이 쿠폰을 내놓을 때(3.6초)까지 기다린다
       {ck:1,at:[-95,-26.5],
-        enter(m){const ch=makeChar({shirt:'#F4F1EA',pants:'#2B3648',scale:.86});m.d.vic={ch,x:P.x+1.2,z:P.z+1.2,yaw:0,walkT:0,spd:0,r:.4};const g=DOORG('nurse');setGoal(m,g[0],g[1],'피해 학생을 보건실로 데려다주세요',3.6,'보건실');
+        enter(m){const ch=makeChar({...LOOK.victim(),scale:.86});m.d.vic={ch,x:P.x+1.2,z:P.z+1.2,yaw:0,walkT:0,spd:0,r:.4};const g=DOORG('nurse');setGoal(m,g[0],g[1],'피해 학생을 보건실로 데려다주세요',3.6,'보건실');
           radio('학생','고맙습니다, 선생님... 매일 급식비를 뺏겼어요.',3.2);radio('오 교감','그 학생을 보건실로 데려다주세요. 상담 선생님도 불러 뒀습니다.');},
         tick(m,dt){const s=m.d.vic,dx=P.x-s.x,dz=P.z-s.z,d=hyp(dx,dz);s.spd=0;if(d>2.2)stepTo(s,dx,dz,Math.min(9,3+d*1.2),dt);collide(s,s.r);s.walkT+=dt*s.spd*2.4;
           s.ch.g.position.set(s.x,0,s.z);s.ch.g.rotation.y=s.yaw;if(s.ch.g.visible)poseChar(s.ch,s.walkT,clamp(s.spd/4,0,1)*.8);
@@ -2258,7 +2376,7 @@ const MISSIONS=[
           return atGoal(m,true)?'win':null;}}]},
   {name:'백 선배',at:'오후 3:55',loc:[0,56],img:'g2-boss',reward:300,
     tx:'담배를 대고, 판을 깔고, 뺏은 돈을 걷어 간 사람은 졸업생 백 선배였습니다. 장부를 들고 정문에 나타났습니다.',
-    goal:'백 선배를 혼내 주고, 떨어뜨린 장부를 주워 하교 종이 울리기 전에 교무실에 가져다 놓으세요. 고함 충격파는 점프로 넘으세요.',
+    goal:'백 선배를 혼내 주고, 떨어뜨린 장부를 주워 하교 종이 울리기 전에 교무실에 가져다 놓으세요. 백 선배가 발을 구르면 퍼지는 충격은 점프로 넘으세요.',
     ph:[
       {enter(m){const b=spawnVillain('boss',0,80,{mission:true,alert:true,sum:0,pi:0,yaw:PI,cd:2});m.v.push(b);m.d.boss=b;m.d.drop=null;$('#bossbar').hidden=false;$('#bossName').textContent=b.T.name;},
         tick(m,dt){const b=m.d.boss;if(b.dead&&!m.d.drop)m.d.drop=[b.x,b.z];return fightTick(m,dt,b.fled===1?'달아나는 백 선배를 쫓으세요':'백 선배를 혼내 주세요');}},
@@ -2336,7 +2454,7 @@ function endMission(win,silent){
     save.best=save.best||[];if(!m.re&&(!save.best[m.i]||m.el<save.best[m.i]))save.best[m.i]=Math.round(m.el*10)/10;
     save.coins+=got;if(save.mission===m.i)save.mission=m.i+1;P.hp=Math.min(100,P.hp+40);S.demerit=0;clearEnforcers();   // 임무를 마치면 민원도 씻긴다
     showPass(m.def.name,rk,m.re?'이어서 완수':clockTx(m.el),got);sfx.win();setTimeout(()=>toast('수첩에 적음 · '+CLUE[m.i]),3900);
-    radioQ.length=0;for(const q of TALK[m.i].win)radio(...q);if(m.i<MISSIONS.length-1){S.nextT=12;S.nextI=m.i+1;S.nextRe=false;S.nextPh=0;}
+    radioQ.length=0;for(const q of TALK[m.i].win)radio(...q);if(m.i<MISSIONS.length-1){S.nextT=30;S.nextI=m.i+1;S.nextRe=false;S.nextPh=0;}
     if(m.i===MISSIONS.length-1&&!save.cleared&&!S.endDue){S.endDue=true;setTimeout(showEnding,4000);}
   }else{
     if(!silent){banner('임무 실패',m.why||'시간이 다 됐습니다',2.2,'bad');sfx.fail();gray(1.7);S.slowT=1;}
@@ -2378,7 +2496,7 @@ function updateEvent(dt){
 function openBrief(i){
   const d=MISSIONS[i];S.mode='brief';S.briefI=i;fireHeld=aimHeld=false;closeWheel(false);for(const k in key)key[k]=false;joy.x=joy.y=0;
   if(document.pointerLockElement)document.exitPointerLock();
-  $('#briefImg').src='img/'+d.img+'.jpg';$('#briefNo').textContent=d.at+' · 임무 '+(i+1)+(i<save.mission?' · 다시 하기'+(save.best&&save.best[i]?' (최고 '+clockTx(save.best[i])+' '+rankOf(i,save.best[i])+')':''):'');$('#briefName').textContent=d.name;$('#briefTx').textContent=d.tx;$('#briefGoal').textContent=d.goal;
+  $('#briefImg').src='img/'+d.img+'.jpg';$('#briefNo').textContent=d.at+' · 임무 '+(i+1)+(i<save.mission?' · 다시 하기'+(save.best&&save.best[i]?' (최고 '+clockTx(save.best[i])+' '+rankOf(i,save.best[i])+')':''):'');$('#briefName').textContent=d.name;$('#briefTx').textContent=d.tx;$('#briefGoal').textContent=keyTx(d.goal);
   $('#brief').hidden=false;
 }
 function closeBrief(go){
@@ -2392,7 +2510,7 @@ let cine=null;
 function startIntro(m,o){   // o를 주면 임무가 아닌 장면(여는 장면)
   cine={t:0,dur:o?o.dur:2.8,c:o?o.c:CINE[m.i],m,ly:o?o.ly:m.i===2?2:1.4,after:o&&o.after};S.mode='intro';fireHeld=aimHeld=false;for(const k in key)key[k]=false;joy.x=joy.y=0;closeWheel(false);
   $('#banner').classList.remove('on');$('#pass').classList.remove('on');for(const mk of markers)mk.visible=false;
-  $('#cineNo').textContent=o?o.no:m.def.at+' · 임무 '+(m.i+1);$('#cineName').textContent=o?o.name:m.def.name;$('#cineGoal').textContent=o?o.goal:m.def.goal;
+  $('#cineNo').textContent=o?o.no:m.def.at+' · 임무 '+(m.i+1);$('#cineName').textContent=o?o.name:m.def.name;$('#cineGoal').textContent=keyTx(o?o.goal:m.def.goal);
   $('#cineSkip').textContent=TOUCH?'화면을 누르면 넘어갑니다':'Space · 클릭으로 넘기기';
   $('#hud').classList.add('cine');const el=$('#cine');el.hidden=false;void el.offsetWidth;el.classList.add('on');
   if(o&&o.img){const q=cine,im=new Image();   // 그림이 읽히면 먼저 그림을 보여 주고 현장으로 넘어간다
@@ -2461,7 +2579,7 @@ function updateRide(dt){
   if(S.room)return;
   if(!ride){
     rideCd-=dt;if(rideCd>0)return;const c=RIDES.filter(r=>{const d=hyp(r[1]-P.x,r[2]-P.z);return d>45&&d<240;});if(!c.length){rideCd=4;return;}
-    const r=pick(c),ch=makeChar({shirt:pick(SHIRTS),pants:pick(['#2B3648','#30343C']),scale:rand(.84,.92)});ch.g.position.set(r[3],0,r[4]);ride={stage:0,r,ch,x:r[1],z:r[2],px:r[3],pz:r[4]};return;}
+    const r=pick(c),ch=makeChar({...LOOK.student(),scale:rand(.84,.92)});ch.g.position.set(r[3],0,r[4]);ride={stage:0,r,ch,x:r[1],z:r[2],px:r[3],pz:r[4]};return;}
   const v=P.veh;
   if(ride.stage===0){
     const g=ride.ch.g,d=hyp(P.x-ride.x,P.z-ride.z);g.rotation.y=Math.atan2(P.x-ride.px,P.z-ride.pz);if(g.visible)poseChar(ride.ch,0,0,d<45?2.6+sin(S.t*9)*.35:0);
@@ -2789,7 +2907,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 // 검사용 손잡이. 내 컴퓨터에서 띄웠을 때만 연다
-if(/^(localhost|127\.0\.0\.1|)$/.test(location.hostname))window.__g={get q(){return qLv;},lowerQ,applyDay,get dayK(){return dayK;},melee,dodge,MEL,setPhase,CARRY,get ev(){return ev;},set evCd(v){evCd=v;},chasers,route,jack,NODE,RIDES,clearChasers,showPass,carHurt,sendBack,get ride(){return ride;},get gps(){return gps;},set rideCd(v){rideCd=v;},renderer,scene,S,P,get save(){return save;},villains,vehicles,students,enforcers,MISSIONS,startMission,endMission,hurtVillain,boxes,inSolid,LOST,projs,coins,rings,traffic,aimPt,cam(y,p){camYaw=y;if(p!==undefined)camPitch=p;},aim(v){aimHeld=!!v;},fx(v){if(v!==undefined)fxOn=!!v&&!!composer;return fxOn;},sky,sun,get aimK(){return aimK;},get cine(){return cine;},get target(){return target;},openWheel,closeWheel,wheelMove,openBrief,closeBrief,endIntro,quickNext,radioQ,begin:beginMission,goRoom,ROOMS,props,bubbles,step(n,dt=.033){for(let i=0;i<n&&S.mode==='play';i++)simStep(dt);},tryThrow,camera};
+if(/^(localhost|127\.0\.0\.1|)$/.test(location.hostname))window.__g={get q(){return qLv;},lowerQ,applyDay,spawnVillain,get dayK(){return dayK;},melee,dodge,MEL,setPhase,CARRY,get ev(){return ev;},set evCd(v){evCd=v;},chasers,route,jack,NODE,RIDES,clearChasers,showPass,carHurt,sendBack,get ride(){return ride;},get gps(){return gps;},set rideCd(v){rideCd=v;},renderer,scene,S,P,get save(){return save;},villains,vehicles,students,enforcers,MISSIONS,startMission,endMission,hurtVillain,boxes,inSolid,LOST,projs,coins,rings,traffic,aimPt,cam(y,p){camYaw=y;if(p!==undefined)camPitch=p;},aim(v){aimHeld=!!v;},fx(v){if(v!==undefined)fxOn=!!v&&!!composer;return fxOn;},sky,sun,get aimK(){return aimK;},get cine(){return cine;},get target(){return target;},openWheel,closeWheel,wheelMove,openBrief,closeBrief,endIntro,quickNext,radioQ,begin:beginMission,goRoom,ROOMS,props,bubbles,step(n,dt=.033){for(let i=0;i<n&&S.mode==='play';i++)simStep(dt);},tryThrow,camera};
 
 </script>
 </body>
