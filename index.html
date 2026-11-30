@@ -476,7 +476,7 @@ const RADIO=[
   {n:'새봄 FM',d:'방과후 팝',bpm:118,wave:'square',vol:.04,len:1.5,hat:2,snare:1,kick:[0,4,8,12],bass:[98,0,98,0,82.4,0,82.4,0,65.4,0,65.4,0,73.4,0,73.4,73.4],lead:[587,0,494,0,392,494,0,587,523,0,392,0,440,0,587,0]},
   {n:'운동장 라디오',d:'응원가',bpm:140,wave:'sawtooth',vol:.032,len:1.2,hat:1,snare:1,kick:[0,2,4,6,8,10,12,14],bass:[82.4,82.4,0,82.4,110,110,0,110,98,98,0,98,123.5,123.5,0,123.5],lead:[659,0,659,784,880,0,784,0,587,0,587,659,740,0,988,0]},
   {n:'야자 FM',d:'느린 밤 음악',bpm:84,wave:'sine',vol:.08,len:3.2,hat:4,snare:0,kick:[0,8],bass:[65.4,0,0,0,55,0,0,0,43.7,0,0,0,49,0,0,0],lead:[523,0,659,0,440,0,523,0,349,0,440,0,392,0,494,587]}],
-  hasRadio=v=>v.type==='car'||v.type==='suv'||v.type==='truck';
+  hasRadio=v=>v.type==='car'||v.type==='suv'||v.type==='truck'||v.type==='pick'||v.type==='fly';
 // 배경 음악: 16칸짜리 짧은 베이스·드럼 반복
 let bgmStep=0,bgmNext=0;const BASS=[55,0,55,0,65.4,0,55,82.4,0,55,0,49,0,65.4,73.4,0];
 function bgmTick(){
@@ -635,9 +635,12 @@ function flat(x0,x1,z0,z1,color,layer=1,mapColor,tex,tile=4){
 }
 function inSolid(x,z,y=0){for(const b of boxes)if(y<b.h&&x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1)return true;return false;}
 // 원(반지름 r)을 벽·기둥 밖으로 밀어낸다. 부딪혔으면 true
-function collide(p,r){
+const effH=b=>b.h>=20&&Math.min(b.x1-b.x0,b.z1-b.z0)<3.2?2.6:b.h;
+function roofAt(x,z,y){let t=0;for(const b of boxes)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1){const h=effH(b);if(h<=y+.3&&h>t)t=h;}return t;}
+function collide(p,r,y=0){   // y: 떠 있는 높이. 그보다 낮은 벽은 넘는다 (얇은 담장은 높이가 20으로 잡혀 있어 2.6으로 본다)
   let hit=false;
   for(const b of boxes){
+    if(y>0&&y>=effH(b)-.05)continue;
     const nx=clamp(p.x,b.x0,b.x1),nz=clamp(p.z,b.z0,b.z1),dx=p.x-nx,dz=p.z-nz,d2=dx*dx+dz*dz;
     if(d2<r*r){hit=true;
       if(d2>1e-8){const d=Math.sqrt(d2);p.x=nx+dx/d*r;p.z=nz+dz/d*r;}
@@ -645,7 +648,7 @@ function collide(p,r){
         if(m===l)p.x=b.x0-r;else if(m===rr)p.x=b.x1+r;else if(m===t)p.z=b.z0-r;else p.z=b.z1+r;}
     }
   }
-  for(const c of circles){const dx=p.x-c.x,dz=p.z-c.z,rr=r+c.r,d2=dx*dx+dz*dz;
+  if(y<5)for(const c of circles){const dx=p.x-c.x,dz=p.z-c.z,rr=r+c.r,d2=dx*dx+dz*dz;
     if(d2<rr*rr&&d2>1e-8){const d=Math.sqrt(d2);p.x=c.x+dx/d*rr;p.z=c.z+dz/d*rr;hit=true;}}
   return hit;
 }
@@ -1300,6 +1303,8 @@ function poseChar(ch,t,amt,act=0,tw=0,fx){
   L.thL.rotation.x=-s*.8;L.thR.rotation.x=s*.8;L.knL.rotation.x=Math.max(0,c)*1.25+amt*.12;L.knR.rotation.x=Math.max(0,-c)*1.25+amt*.12;
   L.arL.rotation.x=s*.7;L.elL.rotation.x=bend;L.arR.rotation.x=act?-act:-s*.7;L.elR.rotation.x=act?-.3:bend;L.up.rotation.x=amt*.11;L.up.rotation.y=act?0:s*.16;
 }
+// 킥보드에 선 자세: 두 손으로 손잡이를 잡고, 왼발 앞·오른발 뒤로 발판에 디디고, 몸을 조금 앞으로 숙인다
+const KICK_FX={aL:.62,eL:-.22,sL:-.12,aR:.62,eR:-.22,sR:.12,lL:.16,kL:.22,yL:.08,lR:-.2,kR:.34,yR:-.08,ln:.12,tw:0};
 function sitChar(ch){if(ch.sk){poseSk(ch,0,0,0,true);return;}const L=ch.L;L.thL.rotation.x=L.thR.rotation.x=-1.45;L.knL.rotation.x=L.knR.rotation.x=1.4;L.up.rotation.x=0;}
 
 // ───────── 게임 상태 ─────────
@@ -1359,7 +1364,10 @@ const VEH={
   suv:{name:'SUV',max:28,acc:16,turn:1.6,r:1.05,len:1.15,hitR:1.95,side:1.05,seat:0,guard:.3,cam:10},
   cart:{name:'골프 카트',max:19,acc:16,turn:2.1,r:1.3,len:0,hitR:1.35,side:1.3,seat:.32,guard:.5,cam:9.5},
   kick:{name:'전동 킥보드',max:24,acc:22,turn:2.9,r:.75,len:0,hitR:.75,side:.7,seat:.24,guard:1,cam:8},
-  truck:{name:'급식 트럭',max:14,acc:8,turn:1.4,r:1.3,len:1.25,hitR:2.6,side:1.25,seat:0,guard:.3,cam:14}};
+  truck:{name:'급식 트럭',max:14,acc:8,turn:1.4,r:1.3,len:1.25,hitR:2.6,side:1.25,seat:0,guard:.3,cam:14},
+  pick:{name:'강철 픽업',max:30,acc:20,turn:1.55,r:1.08,len:1.35,hitR:2.15,side:1.1,seat:0,guard:.2,cam:11.5,tough:.45},
+  fly:{name:'하늘 나는 로드스터',max:40,acc:30,turn:1.9,r:1,len:1.1,hitR:1.9,side:1,seat:0,guard:.35,cam:10.5,fly:1}};
+const FLY_TOP=9.5;   // 하늘 나는 차가 오를 수 있는 높이(m). 담장·나무·차는 넘고 건물 지붕보다는 낮다
 for(const k in VEH){const T=VEH[k];T.r/=WK;T.len/=WK;T.hitR/=WK;T.side/=WK;}   // 세상을 줄인 만큼 게임 좌표로는 차가 커져야 눈에 보이는 차 크기와 맞는다
 const paintCache={},paint=c=>paintCache[c]||(paintCache[c]=new THREE.MeshPhysicalMaterial({color:c,metalness:.55,roughness:.4,clearcoat:1,clearcoatRoughness:.07,side:THREE.DoubleSide}));
 const GLASS=new THREE.MeshPhysicalMaterial({color:0x0B1016,metalness:.3,roughness:.03,clearcoat:1,envMapIntensity:1.7,side:THREE.DoubleSide}),geoCache={};
@@ -1383,7 +1391,10 @@ const CARS={
     cab:[[-1.52,.84,.8,1.02],[-.98,.86,.72,1.4],[-.9,.86,.72,1.405],[-.22,.86,.72,1.415],[-.14,.86,.72,1.415],[.34,.86,.72,1.41],[.42,.86,.72,1.405],[1.12,.84,.8,1.02]],side:[2,4]},
   suv:{W:.96,r:.38,wz:[-1.38,1.4],belt:1.11,lampY:.9,tailY:1,
     tub:[[-2.27,.6,.84,.52],[-2.2,.86,1,.42],[-2.05,.93,1.1,.36],[-1.4,.96,1.13,.34],[.9,.96,1.13,.34],[1.2,.96,1.11,.34],[1.95,.93,1.04,.36],[2.17,.86,.9,.42],[2.27,.62,.78,.52]],
-    cab:[[-2.21,.9,.86,1.14],[-2.04,.92,.8,1.7],[-1.96,.92,.8,1.705],[-1.34,.92,.8,1.71],[-1.26,.92,.8,1.71],[-.3,.92,.8,1.715],[-.22,.92,.8,1.715],[.42,.92,.8,1.71],[.5,.92,.8,1.705],[1.2,.9,.86,1.14]],side:[2,4,6]}};
+    cab:[[-2.21,.9,.86,1.14],[-2.04,.92,.8,1.7],[-1.96,.92,.8,1.705],[-1.34,.92,.8,1.71],[-1.26,.92,.8,1.71],[-.3,.92,.8,1.715],[-.22,.92,.8,1.715],[.42,.92,.8,1.71],[.5,.92,.8,1.705],[1.2,.9,.86,1.14]],side:[2,4,6]},
+  fly:{W:.95,r:.33,wz:[-1.36,1.44],belt:.79,lampY:.6,tailY:.7,   // 낮고 긴 2인승 스포츠카. 앞이 길고 지붕이 뒤로 흘러내린다
+    tub:[[-2.22,.62,.68,.4],[-2.14,.88,.78,.32],[-1.95,.95,.82,.27],[-1.3,.96,.82,.25],[-.5,.93,.8,.24],[.6,.93,.74,.24],[1.4,.93,.68,.25],[2,.87,.6,.28],[2.25,.6,.52,.34]],
+    cab:[[-1.3,.86,.76,.84],[-.78,.85,.66,1.1],[-.7,.85,.66,1.105],[-.04,.85,.66,1.1],[.03,.85,.66,1.09],[.78,.84,.76,.81]],side:[2]}};
 function extrude(key,pts,width,bevel=.05){
   if(geoCache[key])return geoCache[key];
   const sh=new THREE.Shape();pts.forEach((q,i)=>i?sh.lineTo(q[0],q[1]):sh.moveTo(q[0],q[1]));
@@ -1393,9 +1404,10 @@ function extrude(key,pts,width,bevel=.05){
 function vmesh(geo,m,g){const o=new THREE.Mesh(geo,m);o.castShadow=true;g.add(o);return o;}
 function wheel(g,x,z,r,w=.23){const t=new THREE.Mesh(GEO.tire,TIRE);t.scale.set(r,w,r);t.rotation.z=PI/2;t.position.set(x,r,z);t.castShadow=true;g.add(t);
   for(const sd of[-1,1]){const d=new THREE.Mesh(GEO.circ,RIM);d.scale.setScalar(r*.72);d.position.set(x+sd*(w/2+.004),r,z);d.rotation.y=sd*PI/2;g.add(d);}}
+const JET=new THREE.MeshBasicMaterial({color:0xCFEAFF,transparent:true,opacity:.55,depthWrite:false});
 function vehicleMesh(type,c1='#E9E7E2',c2='#EDEBE6',gang=false){
   const g=new THREE.Group();
-  if(type==='car'||type==='suv'){
+  if(type==='car'||type==='suv'||type==='fly'){
     const C=CARS[type],W=C.W,r=C.r,f=2.24,last=C.cab.length-2,pc=paint(c1);
     const tub=C.tub.map(q=>({z:q[0],p:tubRing(q[1],q[2],q[3])})),cab=C.cab.map(q=>({z:q[0],p:cabRing(q[1],q[2],q[3],C.belt)}));
     const glassSel=(i,j)=>j>0&&((i===0||i===last)?j>=2&&j<=4:C.side.includes(i)&&(j===1||j===5));
@@ -1410,12 +1422,20 @@ function vehicleMesh(type,c1='#E9E7E2',c2='#EDEBE6',gang=false){
     }
     addBox(1,.15,.06,DARK,0,C.lampY-.2,f+.02,g);addBox(.52,.12,.03,'#F1F0EC',0,C.lampY-.34,f+.045,g);addBox(.52,.12,.03,'#F1F0EC',0,C.tailY-.22,-f-.045,g);
     addBox(W*2-.3,.05,.05,CHROME,0,C.lampY-.11,f+.03,g);
+    if(type==='fly'){addBox(1.6,.05,.32,DARK,0,.84,-2.05,g);for(const sx of[-1,1]){addBox(.06,.2,.06,DARK,sx*.6,.74,-2.05,g);for(const z of[-.6,.55])addCyl(.12,.1,'#2A2D32',sx*.62,.2,z,g);}}   // 뒤 날개와 바닥 분사구
+  }else if(type==='pick'){   // 각진 스테인리스 픽업: 꼭짓점 하나에서 앞뒤로 곧게 떨어지는 지붕선
+    const pc=paint(c1);
+    vmesh(extrude('pkb',[[-2.85,.6],[-2.85,1.3],[-.3,1.96],[2.85,1.05],[2.85,.6]],2.02,.025),pc,g).receiveShadow=true;
+    vmesh(extrude('pkg',[[-1.5,1.3],[-1.5,1.62],[-.3,1.92],[1.3,1.47],[1.3,1.3]],2.05,.01),GLASS,g);
+    const ws=new THREE.Mesh(GEO.box,GLASS);ws.scale.set(1.72,.03,1.62);ws.rotation.x=Math.atan2(1.96-1.5,1.6);ws.position.set(0,1.75,.5);g.add(ws);   // 앞 유리는 비탈진 지붕에 눕혀 붙인다
+    addBox(2.08,.3,5.74,DARK,0,.7,0,g);addBox(1.92,.045,.04,LAMP,0,1.0,2.87,g);addBox(1.92,.06,.04,TAIL,0,1.27,-2.87,g);
+    for(const sx of[-1,1])for(const z of[-1.9,1.9])wheel(g,sx*.9,z,.45,.34);
   }else if(type==='cart'){
     addBox(1.7,.5,2.7,c1,0,.62,0,g);addBox(1.74,.14,.3,'#E05A1E',0,.5,1.4,g);addBox(1.5,.5,.5,'#3B4A5A',0,1,-.55,g);addBox(1.6,.5,.1,c1,0,1.05,.95,g);
     addBox(1.8,.1,2.3,c1,0,2.3,-.1,g);for(const x of[-.8,.8])for(const z of[-.95,.85])addCyl(.05,1.45,'#8E99A3',x,1.56,z,g);
     for(const x of[-.88,.88])for(const z of[-.95,.95])wheel(g,x,z,.3);
   }else if(type==='kick'){
-    addBox(.3,.07,1.25,'#1E2126',0,.2,0,g);addCyl(.045,1.1,'#8E99A3',0,.75,.6,g);addBox(.6,.06,.06,'#1E2126',0,1.3,.6,g);wheel(g,0,.62,.14,.07);wheel(g,0,-.62,.14,.07);
+    addBox(.3,.07,1.25,'#1E2126',0,.2,0,g);addCyl(.045,1.22,'#8E99A3',0,.81,.6,g);addBox(.62,.06,.06,'#1E2126',0,1.4,.6,g);wheel(g,0,.62,.14,.07);wheel(g,0,-.62,.14,.07);
   }else{
     vmesh(extrude('tkb',[[.85,.5],[.85,2.3],[1.9,2.3],[2.55,1.5],[2.75,1.42],[2.75,.5]],2.2),paint(c1),g);
     vmesh(extrude('tkg',[[1.2,1.55],[1.2,2.2],[1.99,2.2],[2.55,1.52]],2.23,.02),GLASS,g);
@@ -1425,12 +1445,15 @@ function vehicleMesh(type,c1='#E9E7E2',c2='#EDEBE6',gang=false){
     for(const sx of[-1,1])for(const z of[-1.9,1.9])wheel(g,sx*1.02,z,.46);
     if(gang)for(const sx of[-1,1]){const f=new THREE.Mesh(GEO.circ,faceMat('mask'));f.scale.setScalar(.95);f.position.set(sx*1.215,2,-1.15);f.rotation.y=sx*PI/2;g.add(f);}
   }
-  bake(g);for(const q of g.children)if(q.isMesh){q.userData.cs=q.castShadow;q.userData.fine=q.material===RIM||q.material===CHROME||q.material===LAMP||q.material===TAIL||q.material===DARK;}scene.add(g);return g;
+  bake(g);for(const q of g.children)if(q.isMesh){q.userData.cs=q.castShadow;q.userData.fine=q.material===RIM||q.material===CHROME||q.material===LAMP||q.material===TAIL||q.material===DARK;}
+  if(type==='fly'){g.rotation.order='YXZ';g.userData.jet=[];for(const sx of[-1,1])for(const z of[-.6,.55]){const j=new THREE.Mesh(GEO.jet||(GEO.jet=new THREE.ConeGeometry(.15,1,10)),JET);j.rotation.x=PI;j.position.set(sx*.62,-.35,z);j.visible=false;g.add(j);g.userData.jet.push(j);}}   // 떠오를 때 바닥 분사구에서 뿜는 공기
+  scene.add(g);return g;
 }
 function makeVehicle(type,x,z,yaw,c1,c2){const T=VEH[type],g=vehicleMesh(type,c1,c2),v={type,T,g,x,z,yaw,speed:0,r:T.r,hr:T.hitR,hp:100};g.position.set(x,0,z);g.rotation.y=yaw;vehicles.push(v);return v;}
 makeVehicle('car',-107,6.5,PI/2,'#C9CDD2');makeVehicle('suv',-107,13.5,PI/2,'#2F3B49');makeVehicle('car',-107,27.5,PI/2,'#8E2F2A');makeVehicle('car',-107,34.5,PI/2,'#EDEBE6');makeVehicle('suv',-107,41.5,PI/2,'#3F5A46');
 makeVehicle('car',-52,-44,PI/2,'#1E2126');makeVehicle('car',22,68,-PI/2,'#B58B2A');makeVehicle('suv',-74,-27,0,'#C9CDD2');
 makeVehicle('cart',-80,22,PI/2);makeVehicle('cart',12,76,PI);makeVehicle('kick',16,-50,PI/2);makeVehicle('kick',68,-24,0);makeVehicle('kick',84,-63.5,PI/2);makeVehicle('kick',-8,73,PI);makeVehicle('truck',-100,-27,PI/2);
+makeVehicle('pick',-107,48.5,PI/2,'#AEB4BA');makeVehicle('fly',-14,80,PI/2,'#B3262B');
 makeVehicle('car',36,106.6,PI/2,'#3F5A46');makeVehicle('suv',-70,-106.6,-PI/2,'#8E2F2A');makeVehicle('kick',143,40,0);makeVehicle('car',183.4,-60,0,'#C9CDD2');makeVehicle('cart',-150,120,0);
 // 학교 밖 길을 도는 차들. 안쪽 차로와 바깥 차로가 서로 반대로 돈다. 앞이 막히면 서고, 부딪히면 밀려나지 않는다
 const traffic=[];
@@ -1452,8 +1475,8 @@ function updateTraffic(dt){
   }
 }
 function vehCollide(v){
-  const L=v.T.len;if(!L)return collide(v,v.r);
-  const fx=sin(v.yaw),fz=cos(v.yaw),a={x:v.x+fx*L,z:v.z+fz*L},b={x:v.x-fx*L,z:v.z-fz*L},ha=collide(a,v.r),hb=collide(b,v.r);
+  const L=v.T.len,y=v.alt||0;if(!L)return collide(v,v.r,y);
+  const fx=sin(v.yaw),fz=cos(v.yaw),a={x:v.x+fx*L,z:v.z+fz*L},b={x:v.x-fx*L,z:v.z-fz*L},ha=collide(a,v.r,y),hb=collide(b,v.r,y);
   if(!ha&&!hb)return false;
   v.x=(a.x+b.x)/2;v.z=(a.z+b.z)/2;v.yaw+=angDiff(Math.atan2(a.x-b.x,a.z-b.z),v.yaw)*.6;return true;
 }
@@ -1467,24 +1490,33 @@ function pushVeh(q,r){
 }
 function driveVehicle(v,thr,steer,brake,dt){
   const T=v.T;if(v.dead)thr=0;   // 시동이 꺼진 차는 굴러가다 선다
-  if(thr)v.speed+=thr*T.acc*(thr*v.speed<0?2.4:1)*dt;else v.speed-=v.speed*Math.min(1,1.1*dt);
+  let air=false;
+  if(T.fly){   // 하늘 나는 차: 점프(브레이크) 단추를 누르는 동안 바닥 분사구로 떠오르고, 떼면 천천히 내려앉는다
+    const up=brake&&!v.dead;brake=false;v.alt=v.alt||0;v.vy=(v.vy||0)+(up?(v.alt<.05?30:20):-9)*dt;v.vy=clamp(v.vy,-7,7);v.alt+=v.vy*dt;
+    if(v.alt>FLY_TOP){v.alt=FLY_TOP;v.vy=Math.min(v.vy,0);}
+    const fl=roofAt(v.x,v.z,v.alt);   // 낮은 지붕·담장 위에는 내려앉을 수 있다
+    if(v.alt<=fl){if(v.vy<-5.5&&v===P.veh){sfx.crash();S.shake=Math.max(S.shake,.3);burst(v.x,fl+.3,v.z,'#CBB89A',10,4);}v.alt=fl;v.vy=Math.max(0,v.vy);}
+    air=v.alt>fl+.25;if(v.g.userData.jet)for(const j of v.g.userData.jet){j.visible=up;if(up)j.scale.set(1,.6+Math.random()*.5+Math.min(1,v.alt)*.4,1);}
+    if(up&&v===P.veh&&Math.random()<dt*14)burst(v.x,Math.max(.1,v.alt-.4),v.z,'#E8F2FA',1,2);}
+  if(thr)v.speed+=thr*T.acc*(thr*v.speed<0?2.4:1)*dt;else v.speed-=v.speed*Math.min(1,(air?.25:1.1)*dt);
   if(brake)v.speed-=v.speed*Math.min(1,3.5*dt);
   v.speed=clamp(v.speed,-T.max*.4,T.max);
   v.yaw-=steer*T.turn*(brake?1.5:1)*clamp(v.speed/5,-1,1)*dt;
   const ox=v.x,oz=v.z;v.x+=sin(v.yaw)*v.speed*dt;v.z+=cos(v.yaw)*v.speed*dt;
+  if(T.fly){v.x=clamp(v.x,-185,185);v.z=clamp(v.z,-161,161);}   // 바깥 담은 낮아서 떠서 넘을 수 있으니 세상 끝에서 막는다
   let hit=vehCollide(v);
-  for(const o of vehicles){if(o===v)continue;const dx=v.x-o.x,dz=v.z-o.z,rr=(v.hr+o.hr)*.75,d=hyp(dx,dz);if(d<rr&&d>1e-4){v.x=o.x+dx/d*rr;v.z=o.z+dz/d*rr;hit=true;}}
-  for(const c of traffic){const dx=v.x-c.x,dz=v.z-c.z,rr=v.hr*.75+1.8,d=hyp(dx,dz);if(d<rr&&d>1e-4){v.x=c.x+dx/d*rr;v.z=c.z+dz/d*rr;hit=true;}}
+  if(!air||v.alt<2.2)for(const o of vehicles){if(o===v)continue;const dx=v.x-o.x,dz=v.z-o.z,rr=(v.hr+o.hr)*.75,d=hyp(dx,dz);if(d<rr&&d>1e-4){v.x=o.x+dx/d*rr;v.z=o.z+dz/d*rr;hit=true;}}
+  if(!air||v.alt<2.2)for(const c of traffic){const dx=v.x-c.x,dz=v.z-c.z,rr=v.hr*.75+1.8,d=hyp(dx,dz);if(d<rr&&d>1e-4){v.x=c.x+dx/d*rr;v.z=c.z+dz/d*rr;hit=true;}}
   if(hit){const want=Math.abs(v.speed)*dt,moved=hyp(v.x-ox,v.z-oz);
     if(want>0&&moved<want*.65){if(Math.abs(v.speed)>6){sfx.crash();S.shake=Math.max(S.shake,.35);burst(v.x+sin(v.yaw)*v.hr,.8,v.z+cos(v.yaw)*v.hr,'#D7DADD',8,5);
       if(v===P.veh){carHurt(v,Math.abs(v.speed)*.55);if(ride&&ride.stage===1){ride.bump++;say(v.x,v.z,'으악, 살살요!',1.1,2.4,'ride');}}}v.speed*=-.3;}
     else v.speed*=1-1.2*dt;}
   if(Math.abs(steer)>.5&&Math.abs(v.speed)>T.max*.7&&Math.random()<dt*20)burst(v.x-sin(v.yaw)*v.hr,.15,v.z-cos(v.yaw)*v.hr,'#CBB89A',1,1.5);
-  v.g.position.set(v.x,0,v.z);v.g.rotation.y=v.yaw;v.g.rotation.z=v.type==='kick'?-steer*clamp(v.speed/20,-1,1)*.25:0;
+  v.g.position.set(v.x,v.alt||0,v.z);v.g.rotation.y=v.yaw;v.g.rotation.z=v.type==='kick'?-steer*clamp(v.speed/20,-1,1)*.25:air?-steer*.18:0;v.g.rotation.x=air?clamp(-v.vy*.025,-.12,.12)+thr*.05:0;
 }
 // 달리는 탈것으로 들이받기
 function ramCheck(v){
-  const sp=Math.abs(v.speed);if(sp<4)return;const fx=sin(v.yaw)*Math.sign(v.speed),fz=cos(v.yaw)*Math.sign(v.speed);
+  const sp=Math.abs(v.speed);if(sp<4||(v.alt||0)>1.6)return;const fx=sin(v.yaw)*Math.sign(v.speed),fz=cos(v.yaw)*Math.sign(v.speed);
   for(const o of villains){if(o.dead||o.ramCd>0)continue;const dx=o.x-v.x,dz=o.z-v.z;if(hyp(dx,dz)<v.hr+o.r){
     if(o.T.student){o.ramCd=1.2;o.stun=Math.max(o.stun,1);o.vx+=fx*6;o.vz+=fz*6;v.speed*=.5;addDemerit('학생을 차로 침');continue;}   // 학생은 차로 치면 안 된다
     o.ramCd=.6;hurtVillain(o,sp*(v.type==='kick'?2.4:3.6),fx,fz,sp*.9);S.shake=Math.max(S.shake,.3);sfx.crash();
@@ -1494,7 +1526,8 @@ function ramCheck(v){
 }
 function scrapVeh(g){scene.remove(g);g.traverse(o=>{if(o.isMesh&&o.geometry.userData.baked)o.geometry.dispose();});}   // 탈것을 지울 때 그 차만 쓰던 합친 도형도 버린다
 function leaveVehicle(quiet){
-  const v=P.veh;if(!v)return;P.veh=null;v.speed*=.3;v.leftT=S.t;
+  const v=P.veh;if(!v)return;P.veh=null;v.speed*=.3;v.leftT=S.t;P.ch.g.rotation.z=0;
+  if(v.alt){v.alt=0;v.vy=0;v.g.position.y=0;v.g.rotation.x=v.g.rotation.z=0;if(v.g.userData.jet)for(const j of v.g.userData.jet)j.visible=false;}   // 하늘 나는 차는 내리면 땅에 내려놓는다
   const sd=v.T.side+.9,bk=v.T.len+1.3;let p=null;
   for(const[dx,dz]of[[cos(v.yaw)*sd,-sin(v.yaw)*sd],[-cos(v.yaw)*sd,sin(v.yaw)*sd],[-sin(v.yaw)*bk,-cos(v.yaw)*bk]]){const q={x:v.x+dx,z:v.z+dz},hit=collide(q,.5);if(!p)p=q;if(!hit){p=q;break;}}
   if(!quiet){P.x=p.x;P.z=p.z;}P.y=0;P.ch.g.visible=true;
@@ -1533,7 +1566,7 @@ function route(ax,az,bx,bz){
 }
 // 차 상태: 세게 부딪히면 깎이고, 다 깎이면 시동이 꺼진다 (킥보드는 빼고)
 function carHurt(v,d){
-  if(v.type==='kick'||v.dead)return;v.hp=Math.max(0,(v.hp===undefined?100:v.hp)-d);
+  if(v.type==='kick'||v.dead)return;v.hp=Math.max(0,(v.hp===undefined?100:v.hp)-d*(v.T.tough||1));   // 강철 픽업은 덜 깎인다
   if(v.hp<=0){v.dead=true;if(v===P.veh){toast('차가 퍼졌습니다. '+(TOUCH?'내리기 단추로':'F로')+' 내려서 다른 탈것으로 갈아타세요.');sfx.fail();}}
 }
 // 길 가는 차를 세워 빌려 탄다. 운전자는 인도로 내린다
@@ -1662,7 +1695,7 @@ function placeVillain(v,dt){
   const g=v.ch.g;g.position.set(v.x,v.y+(v.lie?.3:v.sit?-.46:-.47*sq),v.z);g.rotation.y=v.yaw;g.rotation.x=v.sleep||v.lie?-1.45:0;g.scale.setScalar(v.ch.s*(1+v.flash*1.3));
   v.pvx=(v.x-v.px)/dt;v.pvz=(v.z-v.pz)/dt;v.px=v.x;v.pz=v.z;
   if(v.rideG){v.rideG.position.set(v.x,0,v.z);v.rideG.rotation.y=v.yaw;v.spd=0;}   // 킥보드를 탄 놈은 서서 미끄러진다
-  if(v.ch.L){if(v.sit)sitChar(v.ch);else{v.walkT+=dt*v.spd*2.2;const hk=v.ch.sk?Math.min(1,Math.max(v.flash*6,v.T.big?0:v.stun*1.4)):0;   // 맞거나 붙들리면 몸을 젖히고 팔이 벌어진다
+  if(v.ch.L){if(v.sit)sitChar(v.ch);else if(v.rideG&&!(v.flash>0)){g.rotation.z=v.rideG.rotation.z;poseChar(v.ch,0,0,0,0,KICK_FX);}else{v.walkT+=dt*v.spd*2.2;const hk=v.ch.sk?Math.min(1,Math.max(v.flash*6,v.T.big?0:v.stun*1.4)):0;   // 맞거나 붙들리면 몸을 젖히고 팔이 벌어진다
     if(v.ch.sk&&!v.T.student)fist(v.ch.sk,v.alert?1:0);
     poseChar(v.ch,v.walkT,clamp(v.spd/5,0,1)*.8,v.act,0,sq?{lL:1.78*sq,kL:2.5*sq,yL:.22,lR:1.78*sq,kR:2.5*sq,yR:-.22,ln:.5*sq,tw:0,aL:.85,eL:-.45,aR:1.2,eR:-2.25}:hk>.05?{aL:.3+.5*hk,eL:-.8,aR:.2+.45*hk,eR:-1,sL:.5*hk,sR:-.5*hk,ln:-.36*hk,tw:.28*hk*(v.pvx*cos(v.yaw)-v.pvz*sin(v.yaw)>0?1:-1)}:undefined);}}
 }
@@ -1688,14 +1721,15 @@ function runAway(v,dt,speed){
       const sc=hyp(x-P.x,z-P.z)*1.4-dv*.5-Math.max(0,toward+.2)*16+rand(0,2);if(sc>bs){bs=sc;v.tx=x;v.tz=z;}}}
   stepTo(v,v.tx-v.x,v.tz-v.z,speed,dt);
 }
+const RUN_R=7,RUN_NEED=2;   // 달아나는 학생: 이 거리(m) 안에서 모두 이만큼(초) 따라붙으면 선다
 const AI={
   grunt(v,dt){
     if(v.run){   // 달아나는 놈: 정해진 길을 따라 뛴다. 너무 멀어지면 숨을 고르듯 느려지고, 바짝 붙으면 더 낸다
       const R=v.run,w=R.path[R.i],dx=w[0]-v.x,dz=w[1]-v.z,d=hyp(P.x-v.x,P.z-v.z);if(hyp(dx,dz)<4)R.i=R.i+1>=R.path.length?R.loop:R.i+1;
       R.slow=Math.max(0,(R.slow||0)-dt);stepTo(v,dx,dz,R.sp*(R.slow>0?.45:d>75?.55:d<12&&!v.T.student?1.1:1),dt);
       if(v.T.student){   // 달아나는 학생은 바짝 붙어 따라가면 포기하고 선다 (걸어서든 탈것으로든)
-        R.near=d<5.2?(R.near||0)+dt:Math.max(0,(R.near||0)-dt*.5);
-        if(R.near>2.4){say(v.x,v.z,'알았어요, 설게요!',1.6,v.T.h+.3,'run');hurtVillain(v,99999,0,0,0,true);return;}}
+        if(d<RUN_R)R.near=(R.near||0)+dt;   // 따라붙은 시간은 쌓이기만 한다. 뒤처져도 줄지 않는다
+        if(R.near>RUN_NEED){say(v.x,v.z,'알았어요, 설게요!',1.6,v.T.h+.3,'run');hurtVillain(v,99999,0,0,0,true);return;}}
       if((v.chat-=dt)<=0&&d<40){v.chat=rand(3.5,6);say(v.x,v.z,pick(R.near>.8?['헉, 바짝 붙었어!','그만 따라와요!']:['못 잡을걸요!','따라와 봐요!','헥헥, 아직 멀었다!']),1.3,v.T.h+.3,'run');}
       return;}
     if(v.mole){   // 교실 뒷자리에서 판을 벌인 학생들: 걸어서 다가가면 모르고, 뛰어오면 눈치채고 달아난다
@@ -2164,7 +2198,7 @@ function grab(v){
 }
 function interact(){
   if(S.mode!=='play')return;
-  if(P.veh){leaveVehicle();return;}
+  if(P.veh){if((P.veh.alt||0)>1.2){toast('떠 있을 때는 못 내립니다. 땅에 내려앉은 뒤 내리세요.');return;}leaveVehicle();return;}
   if(!nearAct)return;
   if(nearAct.t==='veh'){P.veh=nearAct.v;P.kx=P.kz=0;P.y=0;S.lookT=-9;sfx.buy();enterVeh(P.veh);}
   else if(nearAct.t==='jack')jack(nearAct.c);
@@ -2208,9 +2242,10 @@ function updatePlayer(dt){
   const jump=key.Space||jumpHeld,aim=aiming();
   if(P.veh){
     const v=P.veh;driveVehicle(v,clamp(iy,-1,1),clamp(ix,-1,1),jump,dt);ramCheck(v);
-    P.x=v.x;P.z=v.z;P.y=0;P.r=v.hr;P.yaw=v.yaw;P.st=Math.min(100,P.st+14*dt);
-    const g=P.ch.g,back=v.type==='cart'?.35:.2;g.visible=v.type==='cart'||v.type==='kick';
-    g.position.set(v.x-sin(v.yaw)*back,v.T.seat,v.z-cos(v.yaw)*back);g.rotation.y=v.yaw;poseChar(P.ch,0,0,P.act*2.6);
+    P.x=v.x;P.z=v.z;P.y=v.alt||0;P.r=v.hr;P.yaw=v.yaw;P.st=Math.min(100,P.st+14*dt);
+    const g=P.ch.g,back=v.type==='cart'?.35:v.type==='kick'?-.08:.2;g.visible=v.type==='cart'||v.type==='kick';
+    g.position.set(v.x-sin(v.yaw)*back,v.T.seat,v.z-cos(v.yaw)*back);g.rotation.y=v.yaw;
+    if(v.type==='kick'){g.rotation.z=v.g.rotation.z;poseChar(P.ch,0,0,0,0,P.act>0?Object.assign({},KICK_FX,{aR:P.act*2.6,eR:-.3}):KICK_FX);}else{g.rotation.z=0;poseChar(P.ch,0,0,P.act*2.6);}
     if(v.type==='cart')sitChar(P.ch);
     if(v.hp<50&&Math.random()<dt*(v.hp<20?24:9))burst(v.x+sin(v.yaw)*v.hr*.9,1.15,v.z+cos(v.yaw)*v.hr*.9,v.hp<20?'#2A2B2E':'#9A9CA3',1,1.3);   // 망가진 차는 앞에서 연기가 난다
     if(eng){eng.g.gain.value=.03+Math.abs(v.speed)/v.T.max*.05;eng.o.frequency.value=45+Math.abs(v.speed)*7;}
@@ -2266,7 +2301,7 @@ function updateCamera(dt){
   const want=(P.veh?P.veh.T.cam:S.room?5.2:7.2)*(S.room?1:CAMZ[S.camZ]*CAMK)+(S.downT>0?5:0);camDist=lerp(camDist,want,Math.min(1,dt*3));
   if(S.downT>0){S.downT-=dt;camPitch=Math.min(.95,camPitch+dt*.3);camYaw+=dt*.25;}   // 쓰러지거나 적발되면 카메라가 천천히 물러난다
   if(P.veh&&S.t-S.lookT>1.3&&Math.abs(P.veh.speed)>1.5)camYaw+=angDiff(P.veh.yaw+(P.veh.speed<0?PI:0),camYaw)*Math.min(1,dt*2.4);
-  const lb=P.veh&&key.KeyC?PI:0,cp=cos(camPitch),sp=sin(camPitch),sy=sin(camYaw+lb),cy=cos(camYaw+lb),ty=P.y*.6+(free?1.75:1.5+aimK*.2)+(P.veh?0:sin(P.walkT*2)*.035*(P.runK||0)),shK=free?lerp(.55,.95,aimK):.95*aimK;
+  const lb=P.veh&&key.KeyC?PI:0,cp=cos(camPitch),sp=sin(camPitch),sy=sin(camYaw+lb),cy=cos(camYaw+lb),ty=P.y*(P.veh?1:.6)+(free?1.75:1.5+aimK*.2)+(P.veh?0:sin(P.walkT*2)*.035*(P.runK||0)),shK=free?lerp(.55,.95,aimK):.95*aimK;
   // 조준할 때는 오른쪽 어깨 뒤로 바짝 붙어 화면 가운데가 곧 던지는 방향이 된다
   const KC=S.room?1:WK,HK=1/KC;   // 카메라 거리는 화면에 보이는 미터로 잡고, 게임 좌표로는 1/WK만큼 더 멀리 둔다
   let px=P.x-cy*shK*HK,pz=P.z+sy*shK*HK;const full=lerp(camDist,3.3,aimK),RM=S.room?ROOMS[S.room]:null,WM=.7;
@@ -2400,16 +2435,16 @@ const MISSIONS=[
           const left=m.v.reduce((n,v)=>n+(!v.dead&&v.kind==='grunt'?1:0),0);let b=m.d.boss;
           if(!left&&!b){const R=ROOMS.class;b=spawnVillain('loud',R.cx,R.cz-R.d/2+1.7,{mission:true,mole:true,hp:3,maxHp:3,yaw:0,alert:true,taunt:1,chat:2,st:0});b.tx=b.x;b.tz=b.z;m.v.push(b);m.d.boss=b;
             $('#bossbar').hidden=false;$('#bossName').textContent='판돈 짱 · 세 번 붙잡기';burst(b.x,1.2,b.z,'#F4F1EA',14,6);bossCard(b,'2학년 3반 · 판을 굴리는 학생','판돈은 내가 갖고 있거든!',()=>banner('판돈 짱','세 번 붙잡으세요',1.8,'bad'));}
-          if(b)$('#bossf').style.width=Math.max(0,b.hp/b.maxHp*100)+'%';
+          if(b)$('#bossf').style.width=(40+Math.max(0,b.hp-1)/(b.maxHp-1)*60)+'%';   // 한 바를 두 구간이 나눠 쓴다: 교실에서 100→40, 킥보드 추격에서 40→0 (다시 차오르지 않게)
           m.d.noise=Math.min(100,m.d.noise+(left*1+(b&&!b.dead?2.2:0))*dt);
           m.text='커지는 판 '+Math.round(m.d.noise)+'% · '+(b?'판돈 짱을 붙잡으세요':'남은 학생 '+left+'명');
           if(m.d.noise>=100){m.why='판이 다 돌고 학생들이 흩어졌습니다';return'fail';}
           return null;}},
       {ck:1,at:[-8,-48],time:100,late:'판돈 짱을 놓쳤습니다',
-        enter(m){m.d.catch=false;const v=spawnRunner(m,'loud',-22,-42,[[58,-42],[58,66],[-62,66],[-62,-42]],{sp:15.5,loop:0,board:1,v:{hp:100,maxHp:100,yaw:PI/2}});m.d.boss=v;
+        enter(m){m.d.catch=false;const v=spawnRunner(m,'loud',-22,-42,[[58,-42],[58,66],[-62,66],[-62,-42]],{sp:13.5,loop:0,board:1,v:{hp:100,maxHp:100,yaw:PI/2}});m.d.boss=v;
           $('#bossbar').hidden=false;$('#bossName').textContent='킥보드를 탄 판돈 짱';
           radio('판돈 짱','창문이 열려 있네? 킥보드는 내가 빌린다!',2.8);radio('오 교감','킥보드로 학교 안길을 돕니다. 탈것으로 바짝 따라붙으면 포기하고 섭니다. 치면 안 됩니다!');},
-        tick(m,dt){const v=m.d.boss;$('#bossf').style.width=(v.dead?0:Math.max(0,100-(v.run.near||0)/2.4*100))+'%';m.text='판돈 짱에게 바짝 따라붙으세요';m.blip=v.dead?null:[v.x,v.z];if(!v.dead)return null;m.pt+=dt;return m.pt>1.5?'win':null;}}]},
+        tick(m,dt){const v=m.d.boss;$('#bossf').style.width=(v.dead?0:Math.max(0,40-(v.run.near||0)/RUN_NEED*40))+'%';m.text='판돈 짱에게 바짝 따라붙으세요';m.blip=v.dead?null:[v.x,v.z];if(!v.dead)return null;m.pt+=dt;return m.pt>1.5?'win':null;}}]},
   {name:'급식실 갈취',at:'오후 3:40',loc:[-50,-12],img:'g2-bully',reward:150,
     tx:'급식실에서 일진 무리가 후배들 급식비를 뺏고 있습니다. 맞은 학생도 있습니다.',
     goal:'급식실로 달려가 일진 무리를 모두 붙잡고, 피해 학생을 보건실까지 데려다주세요.',
@@ -2869,7 +2904,7 @@ function hud(dt){
     if(fl==='던지기'&&!target)off=true;   // 던질 상대가 없으면 흐리게
     if(H.fl!==fl){H.fl=fl;$('#tThrow').textContent=fl;}
     if(H.flo!==off){H.flo=off;$('#tThrow').classList.toggle('off',off);}
-    const inV=!!P.veh;if(H.inV!==inV){H.inV=inV;$('#tJump').innerHTML=inV?'브레<br>이크':'점프';$('#tDg').textContent=inV?'경적':'피하기';}
+    const inV=P.veh?(P.veh.T.fly?2:1):0;if(H.inV!==inV){H.inV=inV;$('#tJump').innerHTML=inV===2?'떠오<br>르기':inV?'브레<br>이크':'점프';$('#tDg').textContent=inV?'경적':'피하기';}
   }
   // 미니맵
   if(hudN++%2)return;
