@@ -378,7 +378,7 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
 <script src="tex2.js?v=2" onerror="__soft()"></script><script>__ld(1)</script>
 <script src="tex3.js" onerror="__soft()"></script><script>__ld(2)</script>
 <script src="tex4.js" onerror="__soft()"></script><script>__ld(3)</script>
-<script src="char.js?v=4" onerror="__soft()"></script><script>__ld(4)</script>
+<script src="char.js?v=5" onerror="__soft()"></script><script>__ld(4)</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module" id="main">
 import * as THREE from 'three';
@@ -1294,7 +1294,9 @@ function skinChar(ch){
   if(k.chest){
     if(o.pack){const c=boneHold(k,k.chest,0,.09,-.185,sc);part(GEO.box,o.pack,0,0,0,c,.29,.37,.13);part(GEO.box,'#1E1E22',0,-.06,-.075,c,.21,.15,.03,false);part(GEO.box,'#1E1E22',0,.2,.02,c,.1,.03,.03,false);bake(c);}   // 책가방 (한 덩어리로 합쳐 그리는 횟수를 줄인다)
     if(o.bell){const c=boneHold(k,k.chest,0,.15,-.16,sc);part(GEO.cone,'#D9A520',0,0,0,c,.17,.3,.17);part(GEO.sph,'#B8860B',0,-.17,0,c,.05,.05,.05,false);}
-    if(o.whistle){const c=boneHold(k,k.chest,0,.152,.166,sc);part(GEO.box,'#D92B2B',.015,0,0,c,.045,.065,.03,false);part(GEO.box,'#B71F1F',.015,.045,0,c,.012,.03,.012,false);}}
+    if(o.whistle){const c=boneHold(k,k.chest,0,.152,.196,sc);   // 티 겉면 앞에 (티가 몸보다 3cm 떠 있다)
+      part(GEO.box,'#D92B2B',.015,0,0,c,.052,.032,.036,false);part(GEO.box,'#D92B2B',.05,.006,0,c,.026,.016,.02,false);part(GEO.box,'#B71F1F',.015,.022,0,c,.01,.014,.01,false);   // 호루라기 몸통·부는 곳·고리
+      for(const sx of[-1,1]){const r=part(GEO.box,'#C42222',.015+sx*.035,.13,-.035,c,.007,.2,.007,false);r.rotation.set(-.37,0,-sx*.32);}}}   // 빨간 끈: 호루라기에서 목 양옆으로
   if(o.band){const b=part(GEO.cyl,'#C0392B',0,.14,0,k.arL,.064,.07,.064,false);b.castShadow=false;}
   m.scale.set(sc*wx,sc*(W>1?1.07:1),sc*wx);m.position.y=-M.y0*sc;
   for(const c of ch.g.children.slice())ch.g.remove(c);ch.g.add(m);
@@ -1343,7 +1345,7 @@ function sitChar(ch,fx=SIT_KNEE){if(ch.sk){poseSk(ch,0,0,0,true,0,fx);return;}co
 // ───────── 게임 상태 ─────────
 const S={mode:'title',t:0,dt:.016,shake:0,hitStop:0,combo:0,comboT:0,demerit:0,demCalm:0,demCd:0,enfT:0,mission:null,lookT:-9,spawnT:0,briefCd:0,briefI:-1,armed:true,chT:0,slowT:0,downT:0,camZ:0,hornT:0,tidyT:0};
 const P={x:0,z:74,y:0,vy:0,vx:0,vz:0,yaw:PI,hp:100,st:100,stWait:0,tired:false,inv:0,weapon:0,cd:0,act:0,thrT:-1,rel:0,thrW:0,mT:-1,mI:0,mNext:0,rollT:0,rollCd:0,rdx:0,rdz:0,whCd:0,veh:null,walkT:0,kx:0,kz:0,catchT:0,r:.5,
-  ch:makeChar({shirt:'#1F3A5F',pants:'#1A2E4B',hair:'#17130F',whistle:true,shoe:'#F2F0EA',stripe:true})};
+  ch:makeChar({shirt:'#F2F0EA',pants:'#22304F',hair:'#17130F',whistle:true,shoe:'#F2F0EA'})};   // 흰 반팔 티·남색 반바지·빨간 호루라기 (형님 캐릭터 옷)
 // 사람 모델을 읽는다. 읽히는 대로 이미 서 있는 사람들도 바꿔 끼운다 (없거나 못 읽으면 빚어 만든 몸 그대로)
 const reQ=[];   // 추가 모델이 도착하면 갈아입힐 사람들. 한 프레임에 한 명씩 (한꺼번에 하면 화면이 멈칫한다)
 function loadModels(pack){for(const key in pack){
