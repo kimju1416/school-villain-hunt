@@ -32,7 +32,9 @@
 
 - `index.html` 게임 전부 (three.js 0.160, 빌드 도구 없음)
 - `tex.js` `tex2.js` `tex3.js` `tex4.js` 바닥·건물·실내 질감
-- `char.js` 사람 3D 모델
+- `char.js` `char2.js` 사람 3D 모델 (주인공·학생·어른)
+- `h_vice.js` `h_loud.js` `h_nutri.js` `h_baek.js` 주연 인물 모델. 얼굴 표정(눈 깜빡임·입 움직임)이 들어 있고, 게임이 뜬 뒤에 차례로 받습니다
+- `snd/` 배경 음악
 - `img/` 표지·임무 그림
 
 저장은 브라우저(localStorage)에만 남습니다.
