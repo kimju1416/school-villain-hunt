@@ -1956,7 +1956,8 @@ function melee(){
   P.mI=S.t<P.mNext?(P.mI+1)%3:0;P.mT=0;P.mHit=false;
   let best=null,bs=1e9;const fx=sin(camYaw),fz=cos(camYaw);
   for(const v of villains){if(v.dead||v.kind==='truck')continue;const dx=v.x-P.x,dz=v.z-P.z,dc=hyp(dx,dz),d=dc-v.r;if(d>4.6)continue;const sc=d-(dx*fx+dz*fz)/(dc+.01)*1.5;if(sc<bs){bs=sc;best=v;}}
-  if(best){const dx=best.x-P.x,dz=best.z-P.z,d=hyp(dx,dz)||1,gap=d-best.r-.85;P.yaw=Math.atan2(dx,dz);if(gap>0){const st=Math.min(gap,2.6)*5;P.kx+=dx/d*st;P.kz+=dz/d*st;}}
+  if(best){const dx=best.x-P.x,dz=best.z-P.z,d=hyp(dx,dz)||1,gap=d-best.r-.55;P.yaw=Math.atan2(dx,dz);   // 주먹·손이 상대 몸에 닿는 거리까지 붙는다
+  if(gap>0){const st=Math.min(gap,2.6)*5;P.kx+=dx/d*st;P.kz+=dz/d*st;}}
   else P.yaw=camYaw;
   P.mTg=!!best;P.mStu=!!best&&!!best.T.student;sfx.swing(P.mI===2);
 }
@@ -1974,7 +1975,7 @@ function meleeHit(M){
 // 빠르게 뻗고 천천히 거둔다. 몸 전체도 같이 움직인다: dy 낮춤, fw 앞으로 실음, ry 몸통째 돌림
 const smo=x=>x*x*(3-2*x),eout=x=>1-(1-x)*(1-x)*(1-x),phs=(t,a,b)=>clamp((t-a)/(b-a),0,1);
 function fightPose(){
-  if(P.rollT>0)return{aL:.5,eL:-1.2,aR:.5,eR:-1.2,ln:.8,tw:0};
+  if(P.rollT>0)return{aL:1.25,eL:-1.9,sL:-.3,aR:1.25,eR:-1.9,sR:.3,lL:1.75,kL:2.3,lR:1.75,kR:2.3,ln:.55,tw:0};   // 구를 때는 웅크린다
   const G={st:1,aL:.62,eL:-1.95,sL:-.2,aR:.38,eR:-2.3,sR:.22,ln:.12,tw:-.22,rl:0,dy:-.05,fw:0,ry:0};   // 팔꿈치는 옆구리에, 주먹은 턱 앞에
   if(P.mT<0)return S.t<P.mNext?G:null;
   const M=MEL[P.mI],t=P.mT,up=eout(phs(t,0,M.h)),dn=smo(phs(t,M.h+.04,M.d)),e=up*(1-dn);
@@ -2036,6 +2037,17 @@ function releaseBall(){
   sfx.throw();
 }
 // 던지는 팔 각도: 뒤로 젖힘 → 앞으로 휘두름 → 내림. [팔 든 각, 허리 비틂]
+// 주먹·던지기가 아닐 때의 자세: 맞아서 움찔 > 공중 > 호루라기 > 머리에 이고 나르기 > 달리기
+function moveFx(amt){
+  if(P.thrT>=0||P.act>.3)return null;
+  const s=sin(P.walkT)*amt;let f=null;
+  if(P.hurtT>0){const k=P.hurtT/.32;f={aL:.7*k,eL:-1.9*k,sL:-.2,aR:.7*k,eR:-1.9*k,sR:.2,ln:-.28*k,tw:.18*k,rl:.08*k};}
+  else if(P.y>.05){const u=clamp(P.vy/7,-1,1);f={aL:.75+.35*u,eL:-.6,sL:-.35,aR:.75+.35*u,eR:-.6,sR:.35,lL:.55+.3*u,kL:.75+.45*u,lR:.1+.15*u,kR:.35+.35*u,ln:.06};}
+  else if(P.runK>.15){const r=P.runK;f={aL:.25-s*1.15*r,eL:-1.15-.4*r,sL:-.06,aR:.25+s*1.15*r,eR:-1.15-.4*r,sR:.06,ln:.2*r,tw:-s*.16*r};}
+  if(P.whT>0){f=f||{aL:-s*.6,eL:-.25,aR:0,eR:0,ln:.02};f.aR=.8;f.eR=-1.4;f.sR=1.1;}   // 오른손을 입 앞에 모아 분다 (손목 높이 1.47, 얼굴 앞 .18 실측)
+  if(P.carry){f=f||{aL:-s*.2,eL:-.3,aR:s*.2,eR:-.3,ln:0};f.aL=f.aR=2.7;f.eL=f.eR=-.45;f.sL=-.18;f.sR=.18;}   // 두 손을 올려 머리 위 물건을 받친다
+  return f;
+}
 function throwPose(){
   const t=P.thrT;if(t===undefined||t<0||t>.42)return[P.act*1.2,0];
   if(t<.09){const k=t/.09;return[lerp(1.9,3.25,k),-.55*k];}
@@ -2044,7 +2056,7 @@ function throwPose(){
 }
 function whistle(){
   if(P.whCd>0||S.mode!=='play')return;
-  P.whCd=8;sfx.whistle();emitRing(P.x,P.z,false);S.shake=Math.max(S.shake,.15);
+  P.whCd=8;P.whT=.6;sfx.whistle();emitRing(P.x,P.z,false);S.shake=Math.max(S.shake,.15);
   for(const v of villains){if(v.dead)continue;const dx=v.x-P.x,dz=v.z-P.z;if(hyp(dx,dz)>9.5+v.r)continue;
     if(v.kind==='truck'){v.cur=Math.min(v.cur,3);continue;}
     if(v.mole){v.stun=v.kind==='loud'?.7:.9;if(v.sit){v.sit=false;v.y=0;}continue;}   // 교실 일당은 호루라기에 얼어붙는다
@@ -2309,7 +2321,7 @@ function updatePlayer(dt){
   const ix=(key.KeyD?1:0)-(key.KeyA?1:0)+joy.x,iy=(key.KeyW?1:0)-(key.KeyS?1:0)+joy.y;
   const kl=(key.ArrowLeft?1:0)-(key.ArrowRight?1:0),ku=(key.ArrowUp?1:0)-(key.ArrowDown?1:0);
   if(kl){camYaw+=kl*2.4*dt;S.lookT=S.t;}if(ku)camPitch=clamp(camPitch+ku*dt,P.veh||TOUCH?.05:-.45,1.15);
-  P.cd-=dt;P.whCd-=dt;P.inv-=dt;P.act=Math.max(0,P.act-dt*3.5);
+  P.cd-=dt;P.whCd-=dt;P.inv-=dt;P.hurtT=(P.hurtT||0)-dt;P.whT=(P.whT||0)-dt;P.act=Math.max(0,P.act-dt*3.5);
   if(P.thrT>=0){P.thrT+=dt;if(P.rel>0&&P.thrT>=P.rel){P.rel=0;releaseBall();}if(P.thrT>.42)P.thrT=-1;}
   if(P.mT>=0){const M=MEL[P.mI];P.mT+=dt;if(!P.mHit&&P.mT>=M.h){P.mHit=true;meleeHit(M);if(P.mI===2&&!P.mStu)swoosh(P.x,1.12,P.z,P.yaw,PI*.95,PI*.5+.6,1.55);}if(P.mT>=M.d){P.mT=-1;P.mNext=S.t+.55;P.cd=P.mI===2?.2:.03;}}
   if(P.ch.sk&&P.ch.sk.haR){   // 손에 든 공: 던진 직후에는 잠깐 비었다가 다시 쥔다
@@ -2324,6 +2336,7 @@ function updatePlayer(dt){
     g.position.set(v.x-sin(v.yaw)*back,v.T.seat,v.z-cos(v.yaw)*back);g.rotation.y=v.yaw;
     if(v.type==='kick'){g.rotation.z=v.g.rotation.z;poseChar(P.ch,0,0,0,0,P.act>0?Object.assign({},KICK_FX,{aR:P.act*2.6,eR:-.3}):KICK_FX);}else{g.rotation.z=0;poseChar(P.ch,0,0,P.act*2.6);}
     if(v.type==='cart')sitChar(P.ch,SIT_WHEEL);
+    fist(P.ch.sk,v.type==='cart'||v.type==='kick'?1:.35);   // 운전대·손잡이는 쥔다
     if(v.hp<50&&Math.random()<dt*(v.hp<20?24:9))burst(v.x+sin(v.yaw)*v.hr*.9,1.15,v.z+cos(v.yaw)*v.hr*.9,v.hp<20?'#2A2B2E':'#9A9CA3',1,1.3);   // 망가진 차는 앞에서 연기가 난다
     if(eng){eng.g.gain.value=.03+Math.abs(v.speed)/v.T.max*.05;eng.o.frequency.value=45+Math.abs(v.speed)*7;}
   }else{
@@ -2345,8 +2358,11 @@ function updatePlayer(dt){
     if(jump&&P.y<=0){P.vy=7.4;sfx.step();}
     P.y+=P.vy*dt;P.vy-=20*dt;if(P.y<0){P.y=0;P.vy=0;}
     collide(P,.5);pushVeh(P,.5);
-    P.walkT+=dt*sp*2.2*WK;P.runK=lerp(P.runK||0,clamp((sp-8)/4,0,1),Math.min(1,dt*6));const g=P.ch.g;g.visible=true;g.position.set(P.x,P.y+Math.abs(sin(P.walkT))*.06*clamp(sp/9,0,1),P.z);g.rotation.y=P.yaw;{const fp=fightPose();fist(P.ch.sk,fp&&!P.mStu&&P.rollT<=0?1:0);{const sn=Math.floor(P.walkT/PI);if(sn!==P.stepN){P.stepN=sn;if(sp>1.5&&P.y<=0)sfx.step(clamp(sp/10,.35,1));}}
-      if(fp){poseChar(P.ch,P.walkT,clamp(sp/5,0,1)*.45,0,0,fp);if(fp.dy)g.position.y+=fp.dy;if(fp.fw){g.position.x+=sin(P.yaw)*fp.fw;g.position.z+=cos(P.yaw)*fp.fw;}if(fp.ry)g.rotation.y+=fp.ry;}else{const tp=throwPose();poseChar(P.ch,P.walkT,clamp(sp/5,0,1)*.8,tp[0],tp[1]);}}
+    P.walkT+=dt*sp*2.2*WK;P.runK=lerp(P.runK||0,clamp((sp-8)/4,0,1),Math.min(1,dt*6));const g=P.ch.g;g.visible=true;g.position.set(P.x,P.y+Math.abs(sin(P.walkT))*.06*clamp(sp/9,0,1),P.z);g.rotation.y=P.yaw;{const fp=fightPose();fist(P.ch.sk,fp?(!P.mStu&&P.rollT<=0?1:.15):P.whT>0?1:P.runK>.15&&!P.carry?.7:.35);{const sn=Math.floor(P.walkT/PI);if(sn!==P.stepN){P.stepN=sn;if(sp>1.5&&P.y<=0)sfx.step(clamp(sp/10,.35,1));}}
+      g.rotation.order='YXZ';g.rotation.x=0;   // 손: 싸울 땐 주먹, 호루라기는 쥐고, 달릴 땐 가볍게, 평소엔 힘 뺀 손
+      if(fp){poseChar(P.ch,P.walkT,clamp(sp/5,0,1)*.45,0,0,fp);if(fp.dy)g.position.y+=fp.dy;if(fp.fw){g.position.x+=sin(P.yaw)*fp.fw;g.position.z+=cos(P.yaw)*fp.fw;}if(fp.ry)g.rotation.y+=fp.ry;
+        if(P.rollT>0){const sg=P.rdx*sin(P.yaw)+P.rdz*cos(P.yaw)<0?-1:1,a=(1-P.rollT/.36)*PI*2*sg,ph=.5;g.rotation.x=a;g.position.y+=ph*(1-cos(a));g.position.x-=sin(P.yaw)*ph*sin(a);g.position.z-=cos(P.yaw)*ph*sin(a);}}   // 피하기는 몸을 웅크려 한 바퀴 구른다 (몸 가운데를 축으로)
+      else{const am=clamp(sp/5,0,1)*(P.runK>.15?1:.8),mf=moveFx(am);if(mf){poseChar(P.ch,P.walkT,am,0,0,mf);}else{const tp=throwPose();poseChar(P.ch,P.walkT,am,tp[0],tp[1]);}}}
   }
   P.vx=(P.x-ox)/dt;P.vz=(P.z-oz)/dt;
   if(P.carry){const c=CARRY[P.carry];c.visible=!(P.veh&&!P.ch.g.visible);c.position.set(P.x,P.y+(P.veh?2.25:P.carry==='bell'?2.12:2),P.z);c.rotation.set(0,P.yaw,0);}   // 머리에 이고 나른다
@@ -2410,7 +2426,7 @@ function damagePlayer(dmg,fx,fz,kb=6){
   if(P.inv>0||S.mode!=='play')return;
   if(P.veh)dmg*=P.veh.T.guard;dmg=Math.max(1,Math.round(dmg));P.hp-=dmg;P.inv=.7;S.shake=Math.max(S.shake,.4);sfx.hurt();
   vig.style.opacity=1;setTimeout(()=>vig.style.opacity=0,180);dmgNum(P.x,P.y+2.4,P.z,'-'+dmg,'b');
-  if(!P.veh){const dx=P.x-fx,dz=P.z-fz,d=hyp(dx,dz)||1;P.kx+=dx/d*kb;P.kz+=dz/d*kb;}
+  if(!P.veh){const dx=P.x-fx,dz=P.z-fz,d=hyp(dx,dz)||1;P.kx+=dx/d*kb;P.kz+=dz/d*kb;if(P.mT<0&&P.rollT<=0)P.hurtT=.32;}   // 맞으면 몸을 젖히며 움찔한다
   if(P.hp<=0){P.hp=0;sendBack('ko');}
 }
 let grayT=0,passT=0,passIv=0;
