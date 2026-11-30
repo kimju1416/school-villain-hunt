@@ -17,7 +17,7 @@
 <style>
 :root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--pt:#E8691F;--pt2:#C9520F;--bg:#15181D;--line:rgba(255,255,255,.14);--tx:#F3F1EC;--sub:#A9A59D;--bad:#D8452F;--ok:#1D7A4D}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:#20160f;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;color:var(--tx);user-select:none;-webkit-user-select:none;touch-action:none}
+html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160f;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;color:var(--tx);user-select:none;-webkit-user-select:none;touch-action:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 [hidden]{display:none!important}
 .panel{position:absolute;background:rgba(12,14,18,.62);border:1px solid var(--line);border-radius:10px;color:var(--tx)}
@@ -136,7 +136,7 @@ html,body{height:100%;overflow:hidden;background:#20160f;font-family:"Pretendard
 @media (orientation:portrait){body.touch-dev #rot{display:flex}}
 /* 겹쳐 뜨는 창 */
 .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,7,9,.6);padding:16px;z-index:3;color:var(--tx)}
-.card{background:var(--bg);border:1px solid var(--line);border-radius:14px;width:min(560px,100%);max-height:100%;overflow:auto;padding:20px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:14px;width:min(560px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;padding:20px}
 .card h2{font-size:22px;font-weight:700}
 .card .lab{font-size:13px;font-weight:600;color:var(--sub);letter-spacing:.02em}
 .card p{font-size:15px;line-height:1.6;margin-top:8px}
@@ -219,7 +219,7 @@ html,body{height:100%;overflow:hidden;background:#20160f;font-family:"Pretendard
   #cineGoal{font-size:14px}
 }
 .btn:disabled{opacity:.6;cursor:default}
-#err{z-index:99;position:fixed;left:12px;bottom:12px;right:12px;color:#fff;background:#C0392B;padding:10px;border-radius:10px;font-size:13px;display:none;white-space:pre-wrap}
+#err{pointer-events:none;z-index:99;position:fixed;left:12px;bottom:12px;right:12px;color:#fff;background:#C0392B;padding:10px;border-radius:10px;font-size:13px;display:none;white-space:pre-wrap}
 </style>
 </head>
 <body>
@@ -336,15 +336,17 @@ html,body{height:100%;overflow:hidden;background:#20160f;font-family:"Pretendard
 // 불러오는 동안 시작 단추에 진행률을 보여 주고, 끝내 못 불러오면 알린다
 (function(){var b=document.getElementById('btnStart'),P=[5,27,39,41,97];b.disabled=true;b.textContent='불러오는 중';
   window.__ld=function(i){if(!window.__ready)b.textContent='불러오는 중 '+P[i]+'%';};
-  window.__fail=function(){if(window.__ready)return;var e=document.getElementById('err');e.textContent='게임을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 불러와 주세요.';e.style.display='block';b.disabled=false;b.textContent='다시 불러오기';b.onclick=function(){location.reload();};};
+  window.__fail=function(){if(window.__ready||window.__old)return;var e=document.getElementById('err');e.textContent='게임을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 불러와 주세요.';e.style.display='block';b.disabled=false;b.textContent='다시 불러오기';b.onclick=function(){location.reload();};};
+  window.__soft=function(){window.__softed=true;};   // 그림 파일 하나가 끊겨도 게임은 되므로 시작한 뒤에 한 번만 알린다
   addEventListener('error',function(e){var t=e.target;if(t&&t.id==='main')__fail();else if(!window.__ready&&e.message)__fail();},true);
+  if(HTMLScriptElement.supports&&!HTMLScriptElement.supports('importmap')){window.__old=true;var e=document.getElementById('err');e.textContent='브라우저가 오래돼 게임을 열 수 없습니다. 휴대폰이나 브라우저를 최신으로 올린 뒤 다시 열어 주세요.';e.style.display='block';b.textContent='열 수 없음';}
 })();
 </script>
-<script src="tex.js"></script><script>__ld(0)</script>
-<script src="tex2.js"></script><script>__ld(1)</script>
-<script src="tex3.js"></script><script>__ld(2)</script>
-<script src="tex4.js"></script><script>__ld(3)</script>
-<script src="char.js"></script><script>__ld(4)</script>
+<script src="tex.js" onerror="__soft()"></script><script>__ld(0)</script>
+<script src="tex2.js" onerror="__soft()"></script><script>__ld(1)</script>
+<script src="tex3.js" onerror="__soft()"></script><script>__ld(2)</script>
+<script src="tex4.js" onerror="__soft()"></script><script>__ld(3)</script>
+<script src="char.js" onerror="__soft()"></script><script>__ld(4)</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module" id="main">
 import * as THREE from 'three';
@@ -363,6 +365,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
 const rand=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.random()*a.length|0];
 const hyp=Math.hypot, PI=Math.PI, sin=Math.sin, cos=Math.cos;
 function angDiff(a,b){let d=(a-b)%(PI*2);if(d>PI)d-=PI*2;if(d<-PI)d+=PI*2;return d;}
+const PORT=matchMedia('(orientation:portrait)');
 const TOUCH=matchMedia('(pointer:coarse)').matches||/[?&]touch=1/.test(location.search);   // ?touch=1 은 PC에서 폰 화면을 볼 때
 
 // ───────── 저장 ─────────
@@ -376,7 +379,7 @@ const persist=()=>{try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catc
 // ───────── 소리 (전부 코드로 만든다) ─────────
 let AC=null,master=null,noiseBuf=null,eng=null;
 function audioInit(){
-  if(AC){if(AC.state==='suspended')AC.resume();return;}
+  if(AC){if(AC.state!=='running')AC.resume();return;}
   try{
     AC=new (window.AudioContext||window.webkitAudioContext)();
     master=AC.createGain();master.gain.value=save.sound?0.5:0;master.connect(AC.destination);
@@ -563,7 +566,7 @@ function bake(root){
     if(list.length<2)continue;
     const geos=list.map(o=>{const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld));return g;});
     const mg=mergeGeometries(geos);geos.forEach(g=>g.dispose());if(!mg)continue;
-    const m=new THREE.Mesh(mg,list[0].material);m.castShadow=list[0].castShadow;m.receiveShadow=list[0].receiveShadow;for(const o of list)root.remove(o);root.add(m);
+    mg.userData.baked=true;const m=new THREE.Mesh(mg,list[0].material);m.castShadow=list[0].castShadow;m.receiveShadow=list[0].receiveShadow;for(const o of list)root.remove(o);root.add(m);
   }
 }
 function flat(x0,x1,z0,z1,color,layer=1,mapColor,tex,tile=4){
@@ -873,7 +876,7 @@ const ROOMS={
     {const F=FLOOR[k],m=new THREE.Mesh(GEO.plane,new THREE.MeshLambertMaterial({map:rep(F[0],w/F[1],d/F[1]),polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8}));m.rotation.x=-PI/2;m.scale.set(w,d,1);m.position.set(cx,.02,cz);m.receiveShadow=true;scene.add(m);
       const PF={cafe:['fl_tile',2.4,1],nurse:['fl_vinyl',3,.94],class:['fl_wood',3,.86]}[k];photo(m,PF[0],w/PF[1],d/PF[1],PF[2]);}
     addBox(w+.8,H,.4,R.wall,cx,H/2,z0-.2);addBox(.4,H,d+.8,R.wall,x0-.2,H/2,cz);addBox(.4,H,d+.8,R.wall,x1+.2,H/2,cz);addBox(w+.8,H,.4,R.wall,cx,H/2,z1+.2);
-    solid(x0-.6,x1+.6,z0-.5,z0,H+3);solid(x0-.5,x0,z0-.6,z1+.6,H+3);solid(x1,x1+.5,z0-.6,z1+.6,H+3);solid(x0-.6,x1+.6,z1,z1+.5,H+3);
+    solid(x0-4,x1+4,z0-4,z0,H+3);solid(x0-4,x0,z0-4,z1+4,H+3);solid(x1,x1+4,z0-4,z1+4,H+3);solid(x0-4,x1+4,z1,z1+4,H+3);   // 두껍게: 프레임이 느릴 때 구르기로 뚫고 나가지 않게
     for(const[bw,bd,bx,bz]of[[w,.06,cx,z0+.03],[w,.06,cx,z1-.03],[.06,d,x0+.03,cz],[.06,d,x1-.03,cz]])addBox(bw,.14,bd,'#6E6558',bx,.07,bz);   // 걸레받이
     // 천장과 형광등: 아래에서만 보이는 판이라 임무 시작 연출에서는 위에서 방 안이 들여다보인다
     {const c=new THREE.Mesh(GEO.plane,new THREE.MeshBasicMaterial({map:rep(ceilTex,w/.6,d/.6)}));c.material.color.setScalar(1.05);c.rotation.x=PI/2;c.scale.set(w,d,1);c.position.set(cx,H,cz);scene.add(c);photo(c,'ceil',w/1.2,d/1.2,1.05);
@@ -1250,9 +1253,11 @@ function ramCheck(v){
   for(const s of students){if(s.down>0)continue;if(hyp(s.x-v.x,s.z-v.z)<v.hr+s.r){knockStudent(s,s.civ?'시민을 침':'학생을 침');v.speed*=.6;}}
   for(const e of enforcers){if(e.stun>0)continue;if(hyp(e.x-v.x,e.z-v.z)<v.hr+e.r){e.stun=2.5;addDemerit('선생님을 침');v.speed*=.5;}}
 }
+function scrapVeh(g){scene.remove(g);g.traverse(o=>{if(o.isMesh&&o.geometry.userData.baked)o.geometry.dispose();});}   // 탈것을 지울 때 그 차만 쓰던 합친 도형도 버린다
 function leaveVehicle(quiet){
   const v=P.veh;if(!v)return;P.veh=null;v.speed*=.3;v.leftT=S.t;
-  const p={x:v.x+cos(v.yaw)*(v.T.side+.9),z:v.z-sin(v.yaw)*(v.T.side+.9)};collide(p,.5);
+  const sd=v.T.side+.9,bk=v.T.len+1.3;let p=null;
+  for(const[dx,dz]of[[cos(v.yaw)*sd,-sin(v.yaw)*sd],[-cos(v.yaw)*sd,sin(v.yaw)*sd],[-sin(v.yaw)*bk,-cos(v.yaw)*bk]]){const q={x:v.x+dx,z:v.z+dz},hit=collide(q,.5);if(!p)p=q;if(!hit){p=q;break;}}
   if(!quiet){P.x=p.x;P.z=p.z;}P.y=0;P.ch.g.visible=true;
 }
 
@@ -1313,7 +1318,7 @@ function tidyVehicles(dt){
     if(v.jack){const c=v.jack;let ok=false;
       for(let k=0;k<12&&!ok;k++){c.u=Math.random();const q=trafPos(c);ok=hyp(q.x-P.x,q.z-P.z)>110&&!traffic.some(o=>o.hx===c.hx&&o.lane===c.lane&&hyp(o.x-q.x,o.z-q.z)<16);}
       if(!ok)continue;vehicles.splice(i,1);c.sp=1;c.hold=0;c.g.rotation.z=0;traffic.push(c);}
-    else if(v.tmp){vehicles.splice(i,1);scene.remove(v.g);}
+    else if(v.tmp){vehicles.splice(i,1);scrapVeh(v.g);}
     else if(v.hp<100){v.hp=100;v.dead=false;}
   }
 }
@@ -1412,7 +1417,7 @@ function spawnVillain(kind,x,z,o={}){
     stun:0,dead:false,deadT:0,vx:0,vz:0,walkT:rand(0,6),hx:x,hz:z,tx:x,tz:z,flash:0,ramCd:0,alert:false,act:0,spd:0,mission:false},o);
   villains.push(v);placeVillain(v,.016);return v;
 }
-function removeVillain(v){const i=villains.indexOf(v);if(i>=0)villains.splice(i,1);freeChar(v.ch);if(v.rideG)scene.remove(v.rideG);if(target===v)target=null;}
+function removeVillain(v){const i=villains.indexOf(v);if(i>=0)villains.splice(i,1);freeChar(v.ch);if(v.rideG)scrapVeh(v.rideG);if(target===v)target=null;}
 function placeVillain(v,dt){
   const g=v.ch.g;g.position.set(v.x,v.y+(v.lie?.3:v.sit?-.46:0),v.z);g.rotation.y=v.yaw;g.rotation.x=v.sleep||v.lie?-1.45:0;g.scale.setScalar(v.ch.s*(1+v.flash*1.3));
   v.pvx=(v.x-v.px)/dt;v.pvz=(v.z-v.pz)/dt;v.px=v.x;v.pz=v.z;
@@ -1545,7 +1550,7 @@ function hurtVillain(v,dmg,dx,dz,kb=4,quiet){
   if(!quiet)dmgNum(v.x,v.T.h+.3,v.z,dmg);burst(v.x,v.T.h*.6,v.z,'#FFFFFF',5,4);sfx.hit();
   const d=hyp(dx,dz)||1;if(!v.T.big&&v.kind!=='truck'){v.vx+=dx/d*kb;v.vz+=dz/d*kb;}
   if(v.hp<=0){v.dead=true;v.deadT=0;v.vy=v.kind==='truck'?5:8;v.vx=dx/d*5;v.vz=dz/d*5;
-    if(v.T.student){v.caught=3.6;v.vy=v.vx=v.vz=0;v.y=0;v.fly=0;v.lie=v.sleep=false;if(v.rideG){scene.remove(v.rideG);v.rideG=null;}say(v.x,v.z,pick(['잘못했어요!','다신 안 그럴게요!','교무실만은요...','아, 걸렸다.']),1.8,2.4);}
+    if(v.T.student){v.caught=3.6;v.vy=v.vx=v.vz=0;v.y=0;v.fly=0;v.lie=v.sleep=false;if(v.rideG){scrapVeh(v.rideG);v.rideG=null;}say(v.x,v.z,pick(['잘못했어요!','다신 안 그럴게요!','교무실만은요...','아, 걸렸다.']),1.8,2.4);}
     S.hitStop=.07;S.shake=Math.max(S.shake,.25);S.combo++;S.comboT=4;save.kills++;sfx.pop();cheerNear(v.x,v.z);
     if(LAST[v.kind]){v.lie=false;S.hitStop=.3;S.shake=Math.max(S.shake,.5);say(v.x,v.z,LAST[v.kind],2.2,v.T.h+.4,'boss');}}
 }
@@ -1559,7 +1564,8 @@ function updateVillains(dt){
         if(v.caught<=0){burst(v.x,1.2,v.z,'#F4F1EA',10,4);dropCoins(v);removeVillain(v);}
         continue;}
       v.deadT+=dt;v.y+=v.vy*dt;v.vy-=22*dt;v.x+=v.vx*dt;v.z+=v.vz*dt;
-      if(v.fly>0)for(const o of villains)if(!o.dead&&o!==v&&!o.T.big&&o.kind!=='truck'&&!(o.bowl>S.t)&&hyp(o.x-v.x,o.z-v.z)<o.r+v.r+.35){o.bowl=S.t+.6;hurtVillain(o,16,v.vx,v.vz,7);}   // 차여 날아가는 놈에 맞으면 같이 다친다v.ch.g.position.set(v.x,Math.max(0,v.y),v.z);v.ch.g.rotation.x+=dt*13;
+      if(v.fly>0)for(const o of villains)if(!o.dead&&o!==v&&!o.T.big&&o.kind!=='truck'&&!(o.bowl>S.t)&&hyp(o.x-v.x,o.z-v.z)<o.r+v.r+.35){o.bowl=S.t+.6;hurtVillain(o,16,v.vx,v.vz,7);}   // 차여 날아가는 놈에 맞으면 같이 다친다
+      v.ch.g.position.set(v.x,Math.max(0,v.y),v.z);v.ch.g.rotation.x+=dt*13;
       if(v.deadT>.65){burst(v.x,1.2,v.z,'#F4F1EA',14,6);burst(v.x,1.2,v.z,v.T.look?v.T.look.shirt:'#1E8C7A',10,5);dropCoins(v);removeVillain(v);}
       continue;
     }
@@ -1980,7 +1986,7 @@ function updatePlayer(dt){
     if(!nearAct&&hyp(P.x+40,P.z+48.2)<3.4)nearAct={t:'shop',txt:'매점 들르기'};
     if(!nearAct){
       if(S.mission&&S.mission.d.catch){let bd=1.55,bv=null;for(const v of villains){if(v.dead||!v.mole||v.noG>S.t)continue;const d=hyp(v.x-P.x,v.z-P.z)-v.r;if(d<bd){bd=d;bv=v;}}if(bv)nearAct={t:'grab',v:bv,txt:'붙잡기'};}
-      if(nearAct);else if(S.room){const R=ROOMS[S.room];if(!S.mission&&hyp(P.x-R.cx,P.z-(R.cz+R.d/2-1))<2.3)nearAct={t:'exit',txt:'나가기'};else if(hyp(P.x-R.use[0],P.z-R.use[1])<2.4)nearAct={t:'use',txt:R.useTx};}
+      if(nearAct);else if(S.room){const R=ROOMS[S.room];if((!S.mission||(S.mission.room||null)!==S.room)&&hyp(P.x-R.cx,P.z-(R.cz+R.d/2-1))<2.3)nearAct={t:'exit',txt:'나가기'};else if(hyp(P.x-R.use[0],P.z-R.use[1])<2.4)nearAct={t:'use',txt:R.useTx};}
       else for(const k in ROOMS){const R=ROOMS[k];if(hyp(P.x-R.door[0],P.z-R.door[1])<2.3){nearAct={t:'door',k,txt:R.name+' 들어가기'};break;}}
       if(!nearAct){let bd=2.2,bs=null;for(const st of students){if(st.down>0)continue;const d=hyp(st.x-P.x,st.z-P.z);if(d<bd){bd=d;bs=st;}}if(bs&&!S.mission)nearAct={t:'talk',s:bs,txt:'말 걸기'};}
     }
@@ -2035,7 +2041,7 @@ function showPass(name,rk,time,got){
   clearTimeout(passT);passT=setTimeout(()=>el.classList.remove('on'),3700);
 }
 function sendBack(why){
-  S.mode='fade';sfx.fail();fireHeld=false;S.downT=1.5;gray(2.8);   // 화면이 흑백으로 바래고 카메라가 물러난 뒤 넘어간다
+  if(S.mode!=='play')return;S.mode='fade';sfx.fail();fireHeld=false;S.downT=1.5;gray(2.8);   // 화면이 흑백으로 바래고 카메라가 물러난 뒤 넘어간다
   if(why==='ko'&&!P.veh){P.ch.g.rotation.x=-1.45;P.ch.g.position.y=.28;}
   banner(why==='ko'?'보건실행':'적발',why==='ko'?'치료비로 쿠폰 10%를 냈습니다':'교감실에 불려 가 쿠폰 20%를 냈습니다',2.6,'bad');
   setTimeout(()=>$('#fade').classList.add('on'),1300);
@@ -2132,7 +2138,7 @@ const MISSIONS=[
       {room:'cafe',ck:1,goal:'일진 무리를 모두 붙잡으세요. 덩치 일진은 몸으로 들이받으니 Q로 피하세요.',
         enter(m){const R=ROOMS.cafe,b=spawnVillain('tank',R.cx,R.cz-4.5,{mission:true,alert:true,yaw:0});m.v.push(b);m.d.boss=b;$('#bossbar').hidden=false;$('#bossName').textContent=b.T.name;
           for(let i=0;i<4;i++){const p=roomFar(R,2.2);m.v.push(spawnVillain(i<3?'grunt':'thrower',p.x,p.z,{mission:true,alert:true}));}},
-        tick(m,dt){const b=m.d.boss,n=leftOf(m);$('#bossf').style.width=Math.max(0,b.hp/b.maxHp*100)+'%';m.text='일진 무리를 모두 붙잡으세요 · 남은 '+n+'명';if(n)return null;m.pt+=dt;return m.pt>1.6?'next':null;}},
+        tick(m,dt){const b=m.d.boss,n=leftOf(m);$('#bossf').style.width=Math.max(0,b.hp/b.maxHp*100)+'%';m.text='일진 무리를 모두 붙잡으세요 · 남은 '+n+'명';if(n)return null;m.pt+=dt;return m.pt>3.9?'next':null;}},   // 마지막에 붙잡힌 학생이 쿠폰을 내놓을 때(3.6초)까지 기다린다
       {ck:1,at:[-95,-26.5],
         enter(m){const ch=makeChar({shirt:'#F4F1EA',pants:'#2B3648',scale:.86});m.d.vic={ch,x:P.x+1.2,z:P.z+1.2,yaw:0,walkT:0,spd:0,r:.4};const g=DOORG('nurse');setGoal(m,g[0],g[1],'피해 학생을 보건실로 데려다주세요',3.6,'보건실');
           radio('학생','고맙습니다, 선생님... 매일 급식비를 뺏겼어요.',3.2);radio('오 교감','그 학생을 보건실로 데려다주세요. 상담 선생님도 불러 뒀습니다.');},
@@ -2147,7 +2153,8 @@ const MISSIONS=[
         enter(m){const t=spawnVillain('truck',-62,10,{mission:true,wp:0,cur:0,yaw:0,alert:true});m.v.push(t);m.d.truck=t;m.d.stop=null;},
         tick(m){const t=m.d.truck;m.text='차로 트럭을 들이받아 세우세요 · 버티는 힘 '+Math.max(0,Math.ceil(t.hp/t.maxHp*100))+'%';m.blip=t.dead?null:[t.x,t.z];if(!t.dead)return null;m.d.stop=[t.x,t.z,t.yaw];t.ch.g.visible=false;return'next';}},
       {ck:1,at:[-124,56],time:130,late:'증거를 실은 트럭을 제때 못 가져왔습니다',
-        enter(m,re){const s=re||!m.d.stop?[-130.5,60,PI]:m.d.stop,c=makeVehicle('truck',s[0],s[1],s[2],'#23302E','#1E8C7A');c.hp=220;c.keep=true;m.d.car=c;m.d.truck=null;
+        enter(m,re){for(let i=vehicles.length-1;i>=0;i--){const o=vehicles[i];if(o.tmp&&o.type==='truck'&&o!==P.veh){vehicles.splice(i,1);scrapVeh(o.g);}}   // 앞 판에서 남은 트럭이 있으면 치운다
+          const s=re||!m.d.stop?[-130.5,60,PI]:m.d.stop,c=makeVehicle('truck',s[0],s[1],s[2],'#23302E','#1E8C7A');c.hp=220;c.keep=true;m.d.car=c;m.d.truck=null;
           const p=freeSpot(s[0]+cos(s[2])*3.6,s[1]-sin(s[2])*3.6,1),g=spawnVillain('faker',p.x,p.z,{mission:true,alert:true,sum:2,naps:2,pi:0,cd:1.2,fled:2,pats:['dash','fan'],hp:420,maxHp:420});m.v.push(g);burst(p.x,1,p.z,'#F4F1EA',8,4);
           radio('오 교감','트럭이 섰습니다! 운전하던 어른을 떼어 내고, 트럭을 몰아 급식실 앞에 세우세요.');},
         tick(m){const c=m.d.car;if(c.dead){m.why='트럭이 퍼졌습니다';return'fail';}
@@ -2181,10 +2188,10 @@ const PAR=[150,90,110,150,150],rankOf=(i,t)=>t<=PAR[i]?'S':t<=PAR[i]*1.6?'A':'B'
 const radioQ=[];let radioT=0;
 function radio(who,text,dur=3.4){radioQ.push([who,text,dur]);}
 function talkTick(rdt){
-  const el=$('#radio');radioT-=rdt;
+  const el=$('#radio'),live=S.mode==='play'||S.mode==='intro';if(live)radioT-=rdt;
   if(radioT<=0){if(radioQ.length){const q=radioQ.shift();el.firstChild.textContent=q[0];el.lastChild.textContent=q[1];el.hidden=false;radioT=q[2];if(S.mode==='play')tone(880,.05,'square',.05);}else if(!el.hidden)el.hidden=true;}
   for(let i=bubbles.length-1;i>=0;i--)if((bubbles[i].t-=rdt)<=0)bubbles.splice(i,1);
-  if(S.nextT>0){S.nextT-=rdt;if(S.nextT<=0||S.mission||S.mode==='title')S.nextT=0;}
+  if(S.nextT>0){if(S.mode==='play')S.nextT-=rdt;if(S.nextT<=0||S.mission||S.mode==='title')S.nextT=0;}
   const nx=$('#next'),on=S.nextT>0&&S.mode==='play';if(nx.hidden===on){nx.hidden=!on;if(on)nx.textContent=(TOUCH?'눌러서 ':'Enter · ')+(S.nextRe?(S.nextPh?'중간부터 다시 도전':'다시 도전'):'바로 시작')+' · '+MISSIONS[S.nextI].name;}
 }
 // 임무를 연다. ph를 주면 그 구간(중간 저장한 곳)부터 다시 한다
@@ -2201,7 +2208,7 @@ $('#next').addEventListener('click',quickNext);$('#next').addEventListener('touc
 const markers=MISSIONS.map(def=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(2.3,2.3,1,28,1,true),new THREE.MeshBasicMaterial({color:0xF2C230,transparent:true,opacity:.34,side:THREE.DoubleSide,depthWrite:false}));
   m.scale.y=7;m.position.set(def.loc[0],3.5,def.loc[1]);scene.add(m);return m;});
 function startMission(i,ph=0){
-  if(S.mission)return;
+  if(S.mission)return;S.slowT=0;S.hitStop=0;
   for(const v of villains.slice())removeVillain(v);if(ride)endRide('');evEnd();
   const def=MISSIONS[i],m={i,def,time:0,v:[],objs:[],d:{},text:'',blip:null,why:'',el:0,said:false,ph:0,pt:0,ck:0,room:S.room||null,goal:null,busy:false,re:ph>0};
   radioQ.length=0;radioT=0;S.mission=m;$('#obj').hidden=false;
@@ -2227,7 +2234,7 @@ function endMission(win,silent){
   for(const v of m.v)if(villains.includes(v)&&!v.dead){burst(v.x,1.2,v.z,'#F4F1EA',10,5);removeVillain(v);}
   for(const v of villains.slice())if(v.mission&&!v.dead)removeVillain(v);
   for(const o of m.objs)scene.remove(o);
-  clearGoal(m);carry(null);if(m.d.car){m.d.car.keep=false;m.d.car.tmp=true;}if(m.d.vic){freeChar(m.d.vic.ch);m.d.vic=null;}
+  clearGoal(m);carry(null);if(m.d.car){const c=m.d.car;c.keep=false;c.tmp=true;if(!win&&P.veh!==c){const k=vehicles.indexOf(c);if(k>=0)vehicles.splice(k,1);scrapVeh(c.g);}}   // 실패한 판의 트럭은 바로 치운다(다시 하면 새 트럭이 나온다)if(m.d.vic){freeChar(m.d.vic.ch);m.d.vic=null;}
   $('#obj').hidden=true;$('#bossbar').hidden=true;S.briefCd=2;S.armed=false;S.spawnT=10;
   if(win){
     const rk=m.re?'B':rankOf(m.i,m.el),got=m.def.reward+Math.round(m.def.reward*(rk==='S'?.5:rk==='A'?.2:0));   // 중간부터 다시 한 판은 등급을 매기지 않는다
@@ -2235,7 +2242,7 @@ function endMission(win,silent){
     save.coins+=got;if(save.mission===m.i)save.mission=m.i+1;P.hp=Math.min(100,P.hp+40);S.demerit=0;clearEnforcers();   // 임무를 마치면 민원도 씻긴다
     showPass(m.def.name,rk,m.re?'이어서 완수':clockTx(m.el),got);sfx.win();setTimeout(()=>toast('수첩에 적음 · '+CLUE[m.i]),3900);
     radioQ.length=0;for(const q of TALK[m.i].win)radio(...q);if(m.i<MISSIONS.length-1){S.nextT=12;S.nextI=m.i+1;S.nextRe=false;S.nextPh=0;}
-    if(m.i===MISSIONS.length-1&&!save.cleared){save.cleared=true;setTimeout(showEnding,4000);}
+    if(m.i===MISSIONS.length-1&&!save.cleared&&!S.endDue){S.endDue=true;setTimeout(showEnding,4000);}
   }else{
     if(!silent){banner('임무 실패',m.why||'시간이 다 됐습니다',2.2,'bad');sfx.fail();gray(1.7);S.slowT=1;}
     S.nextT=silent?18:12;S.nextI=m.i;S.nextRe=true;S.nextPh=m.ck||0;   // 실패하면 중간 저장한 구간부터 다시 할 수 있다
@@ -2312,6 +2319,7 @@ function notesHtml(clue){let h='';for(let i=0;i<MISSIONS.length;i++){const done=
   h+='<b>'+(i+1)+'. '+(done||i===save.mission?MISSIONS[i].name:'아직 모름')+'</b><span>'+(done?(b?clockTx(b)+' · '+rankOf(i,b):'완수')+(clue?' · '+CLUE[i]:''):i===save.mission?'진행할 차례':'')+'</span>';}return h;}
 function showEnding(){
   if(S.mode!=='play'){setTimeout(showEnding,800);return;}
+  S.endDue=false;save.cleared=true;persist();   // 결말 창이 실제로 뜰 때 «다 깸»을 적는다
   S.mode='brief';S.briefI=-1;if(document.pointerLockElement)document.exitPointerLock();
   $('#endTx').textContent='장부에는 담뱃값, 판돈, 뜯은 급식비가 날짜별로 적혀 있었습니다. 백 선배는 경찰에 넘겨졌습니다. 붙잡힌 학생들은 벌 대신 상담을 받고, 빚은 없던 일이 됐으며, 한 달 동안 운동장을 쓸기로 했습니다. 4시 하교 종은 제때 울렸습니다.';
   $('#endList').innerHTML=notesHtml()+'<b>붙잡은 일진과 배후</b><span>'+save.kills+'명</span><b>교무실에 불려 간 횟수</b><span>'+save.busted+'번</span>';
@@ -2509,8 +2517,8 @@ function hud(dt){
 
 // ───────── 조작 ─────────
 function lockMouse(){if(!TOUCH&&canvas.requestPointerLock){try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){}}}
-function pause(){if(S.mode!=='play')return;closeWheel(false);S.mode='pause';fireHeld=aimHeld=false;for(const k in key)key[k]=false;if(document.pointerLockElement)document.exitPointerLock();$('#pauseLab').textContent='잠시 멈춤';$('#noteWrap').hidden=false;$('#notes').innerHTML=notesHtml(true);$('#pResume').textContent='계속';$('#pTitle').hidden=false;$('#pause').hidden=false;}
-function resume(){if(S.mode!=='pause')return;$('#pause').hidden=true;S.mode='play';lockMouse();}
+function pause(){if(S.mode!=='play')return;closeWheel(false);S.mode='pause';fireHeld=aimHeld=jumpHeld=false;for(const k in key)key[k]=false;joy.id=-1;joy.x=joy.y=0;lookId=-1;{const j=$('#joy');j.classList.add('rest');j.style.left=j.style.top='';j.firstElementChild.style.transform='';}persist();if(document.pointerLockElement)document.exitPointerLock();$('#pauseLab').textContent='잠시 멈춤';$('#noteWrap').hidden=false;$('#notes').innerHTML=notesHtml(true);$('#pResume').textContent='계속';$('#pTitle').hidden=false;$('#pause').hidden=false;}
+function resume(){if(S.mode!=='pause')return;audioInit();$('#pause').hidden=true;S.mode='play';lockMouse();}
 $('#pResume').onclick=()=>{if(S.mode==='title'){$('#pause').hidden=true;return;}resume();};
 $('#pTitle').onclick=()=>{persist();location.reload();};
 const soundBtn=()=>{$('#pSound').textContent=save.sound?'소리 끄기':'소리 켜기';};soundBtn();
@@ -2537,11 +2545,14 @@ addEventListener('mousemove',e=>{if(S.mode!=='play'||TOUCH)return;
 addEventListener('wheel',e=>{if(S.mode==='play'&&!S.wheel)setWeapon((P.weapon+(e.deltaY>0?1:2))%3);},{passive:true});
 addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('pointerlockchange',()=>{const on=document.pointerLockElement===canvas;if(!on&&wasLocked&&S.mode==='play')pause();wasLocked=on;});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();if(AC&&AC.state==='running')AC.suspend();}});
+addEventListener('pagehide',()=>{if(S.mode!=='title')persist();});
+canvas.addEventListener('webglcontextrestored',()=>bakeEnv());   // 그림 장치가 끊겼다 돌아오면 차에 비칠 하늘을 다시 굽는다
 // 전체 화면으로 바꾸고 가로로 잠근다 (되는 기기에서만. 안 되면 조용히 넘어간다)
 function goFull(){
-  const lock=()=>{try{const q=screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape');if(q&&q.catch)q.catch(()=>{});}catch(e){}};
-  try{const el=document.documentElement,p=el.requestFullscreen&&!document.fullscreenElement?el.requestFullscreen({navigationUI:'hide'}):null;if(p&&p.then)p.then(lock,()=>{});else lock();}catch(e){}
+  const no=()=>{$('#rotTx').textContent='휴대폰의 화면 회전 잠금을 풀고 가로로 돌려 주세요.';};
+  const lock=()=>{try{const q=screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape');if(q&&q.catch)q.catch(no);}catch(e){no();}};
+  try{const el=document.documentElement,p=el.requestFullscreen&&!document.fullscreenElement?el.requestFullscreen({navigationUI:'hide'}):null;if(p&&p.then)p.then(lock,no);else lock();}catch(e){no();}
 }
 if(TOUCH){
   $('#touch').hidden=false;$('#hud').classList.add('touch');document.body.classList.add('touch-dev');
@@ -2582,14 +2593,16 @@ $('#keys').innerHTML=(TOUCH?[['왼쪽 화면','끌어서 이동. 끝까지 밀�
   .map(r=>'<b>'+r[0]+'</b><span>'+r[1]+'</span>').join('');
 $('#titleHint').textContent=TOUCH?'가로 화면으로 합니다. 조작은 «조작법»에 있습니다.':'WASD 이동 · 마우스 시점 · 클릭 붙잡기·주먹 · 오른쪽 단추로 겨누고 클릭하면 던지기 · Q 피하기 · Tab 무기 · F 타기·차 빌리기·들어가기·말 걸기 · 차 안에서 R 라디오';
 {const im=new Image();im.onload=()=>{$('#title').style.backgroundImage='url(img/title4.jpg)';};im.src='img/title4.jpg';}
-window.__ready=true;$('#btnStart').disabled=false;$('#btnStart').textContent='시작';$('#err').style.display='none';
+window.__ready=true;$('#btnStart').disabled=false;$('#btnStart').textContent='시작';
+{const e=$('#err');if(window.__softed){e.textContent='그림 일부를 불러오지 못했습니다. 새로 고치면 다시 받습니다.';e.style.display='block';setTimeout(()=>{e.style.display='none';},8000);}else e.style.display='none';}
 if(save.started){$('#btnStart').textContent='이어하기';$('#btnNew').hidden=false;}
 $('#btnKeys').onclick=()=>{$('#pauseLab').textContent='방과후 소탕전 · 조작법';$('#noteWrap').hidden=true;$('#pResume').textContent='닫기';$('#pTitle').hidden=true;$('#pause').hidden=false;};
-$('#btnNew').onclick=()=>{const s=save.sound;save=defSave();save.sound=s;persist();location.reload();};
+$('#btnNew').onclick=()=>{if(!confirm('처음부터 다시 할까요? 지금까지의 진행과 쿠폰, 기록이 지워집니다.'))return;const s=save.sound;save=defSave();save.sound=s;persist();location.reload();};
 $('#btnStart').onclick=()=>{
   if(TOUCH)goFull();
   audioInit();save.started=true;persist();$('#title').hidden=true;$('#hud').hidden=false;S.mode='play';lockMouse();
   S.spawnT=0;for(let i=0;i<3;i++){S.spawnT=0;ambient(.1);}
+  if(save.mission>=MISSIONS.length&&!save.cleared&&!S.endDue){S.endDue=true;setTimeout(showEnding,2500);}   // 결말을 못 보고 나갔다면 다시 보여 준다
   if(save.mission===0){const hello=()=>{toast(TOUCH?'노란 기둥으로 걸어 들어가면 임무가 시작됩니다.':'노란 기둥으로 걸어 들어가면 임무가 시작됩니다. 학생에게 F로 말을 걸 수 있습니다.');radio('오 교감','강 선생, 요즘 일진 무리 뒤에 누가 있는 것 같습니다. 하교 종 전에 하나씩 짚어 봅시다.',4);radio('오 교감','구령대 앞 노란 기둥으로 오세요. 레이더의 주황 선을 따라오면 됩니다.');};
     if(!save.seen){save.seen=true;persist();startIntro(null,{no:'오후 3:10 · 새봄중학교',name:'방과후 소탕전',goal:'담배, 도박, 급식비 갈취. 일진 무리 뒤에는 학생을 부리는 어른이 있습니다. 학생은 붙잡아 바로잡고, 어른은 혼내 줍니다.',c:[0,-46,64,19,0],dur:7.4,ly:9,after:hello,img:'s2-prologue',picT:3.4});}else hello();}
 };
@@ -2607,9 +2620,9 @@ function simStep(dt){
 let qLv=0,qSlow=0;
 function lowerQ(){
   qLv++;renderer.setPixelRatio(Math.min(devicePixelRatio,[1.5,1.25,1,.85][Math.min(qLv,3)]));resize();
-  if(qLv===2){sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}FOGN=180;FOGF=640;if(!S.room){scene.fog.near=FOGN;scene.fog.far=FOGF;}camera.far=820;camera.updateProjectionMatrix();}
+  if(qLv===2){sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}FOGN=180;FOGF=640;if(!S.room){scene.fog.near=FOGN;scene.fog.far=FOGF;}camera.far=960;camera.updateProjectionMatrix();}
 }
-const dayGoal=()=>S.mission?DAYS[S.mission.i]:save.cleared?1:DAYS[clamp(save.mission|0,0,4)];
+const dayGoal=()=>S.mission?DAYS[S.mission.i]:DAYS[clamp(save.mission|0,0,4)];
 if(LAMPS.length){   // 해 질 녘 가로등 아래 바닥에 번지는 불빛
   const gm=new THREE.MeshBasicMaterial({map:canvasTex(128,128,(g,w)=>{const q=g.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);q.addColorStop(0,'rgba(255,214,140,1)');q.addColorStop(.45,'rgba(255,200,120,.42)');q.addColorStop(1,'rgba(255,190,110,0)');g.fillStyle=q;g.fillRect(0,0,w,w);}),transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-24});
   GLOW=new THREE.InstancedMesh(GEO.plane,gm,LAMPS.length);const o=new THREE.Object3D();o.rotation.x=-PI/2;o.scale.setScalar(13);
@@ -2621,6 +2634,8 @@ function frame(now){
   requestAnimationFrame(frame);
   const rdt=(now-last)/1000;let dt=clamp(rdt,.001,.05);last=now;
   if(S.mode!=='title')talkTick(Math.min(rdt,.1));
+  if(eng&&S.mode!=='play')eng.g.gain.value=0;   // 멈춤·연출 중에는 엔진 소리를 끈다
+  if(TOUCH&&S.mode==='play'&&(document.hidden||PORT.matches))pause();   // 연출·화면 넘김 도중 폰을 세웠다면 끝나자마자 멈춘다
   if(fxOn&&!fxForce&&S.mode==='play'){slowT=rdt>.034?slowT+Math.min(rdt,.2):Math.max(0,slowT-rdt*2);if(slowT>4)fxOn=false;}
   if(TOUCH&&qLv<3&&S.mode==='play'&&!document.hidden){qSlow=rdt>.036?qSlow+Math.min(rdt,.1):Math.max(0,qSlow-rdt*1.5);if(qSlow>3){qSlow=0;lowerQ();}}
   if(S.mode==='play'){
