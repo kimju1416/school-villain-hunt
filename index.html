@@ -1553,7 +1553,7 @@ function spawnChaser(){
 function dropChaser(c){freeChar(c.ch);const T=VEH.cart;vehicles.push({type:'cart',T,g:c.g,x:c.x,z:c.z,yaw:c.yaw,speed:0,r:T.r,hr:T.hitR,hp:100,tmp:true});}   // 쫓기를 그만둔 카트는 세워 둔 탈것이 된다
 function clearChasers(){for(const c of chasers)dropChaser(c);chasers.length=0;}
 function updateChasers(dt){
-  const want=S.room?0:(P.veh?[0,0,1,2,2,3]:[0,0,0,0,1,2])[S.demerit];S.chT-=dt;
+  const want=0;S.chT-=dt;   // 순찰 카트 추격도 같이 없앰(11-30)
   if(chasers.length<want&&S.chT<=0){S.chT=5;spawnChaser();if(chasers.length===1)toast('순찰 카트가 쫓아옵니다. 멀리 따돌리면 민원이 가라앉습니다.');}
   if(S.demerit===0&&chasers.length)clearChasers();
   const bl=chasers.length?Math.floor(S.t*5)%2:-1;BEAC[0].color.setHex(bl===1?0xFF4A33:0x4A1712);BEAC[1].color.setHex(bl===0?0x3D7BFF:0x12264F);
@@ -2089,12 +2089,15 @@ function updateStudents(dt){
 }
 function addDemerit(why){
   if(S.demCd>0)return;S.demCd=.5;if(S.demerit===0)S.enfT=Math.max(S.enfT,2.5);S.demerit=Math.min(5,S.demerit+1);S.demCalm=0;
-  toast('민원 +1 · '+why+' · 쌓이면 교감 선생님이 옵니다');sfx.demerit();{const el=$('#demRow');el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');}
+  if(S.mission)S.mission.dem=(S.mission.dem||0)+1;save.dems=(save.dems||0)+1;
+  toast('민원 +1 · '+why+(S.mission?' · 임무 등급이 깎입니다':''));sfx.demerit();{const el=$('#demRow');el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');}
 }
 function clearEnforcers(){for(const e of enforcers){burst(e.x,1.2,e.z,'#D7DADD',8,4);freeChar(e.ch);}enforcers.length=0;}
 function updateEnforcers(dt){
   S.demCd-=dt;S.enfT-=dt;
-  const want=Math.min(S.room?1:9,[0,1,1,2,3,4][S.demerit]);   // 방 안에는 한 분만 들어온다
+  // 11-30: 민원이 쌓이면 교감 선생님이 쫓아와 붙잡던 규칙은 없앴다(무전으로 임무를 주는 같은 편이 잡으러 오는 건 말이 안 됐다).
+  // 민원은 이제 임무 등급만 깎는다(endMission). 아래 쫓는 코드는 want=0이라 돌지 않는다
+  const want=0;
   if(enforcers.length<want&&S.enfT<=0){
     S.enfT=2.5;const doors=[[-30,-52],[40,-52],[90,-28],[-95,-28],[14,77]];let best=doors[0],bd=-1;
     for(const d of doors){const dd=hyp(d[0]-P.x,d[1]-P.z);if(dd>28&&(bd<0||dd<bd)){bd=dd;best=d;}}
@@ -2211,7 +2214,9 @@ function updatePlayer(dt){
   if(P.carry){const c=CARRY[P.carry];c.visible=!(P.veh&&!P.ch.g.visible);c.position.set(P.x,P.y+(P.veh?2.25:P.carry==='bell'?2.12:2),P.z);c.rotation.set(0,P.yaw,0);}   // 머리에 이고 나른다
   target=S.room==='class'?null:P.veh||TOUCH?findTarget():aiming()||P.thrT>=0?aimScan():(aimScan(),null);
   if((fireHeld||key.KeyJ)&&!S.wheel){   // 걸어 다닐 때 클릭은 주먹·발차기. 겨누고 있거나 탈것에 타면 던진다 (터치는 가까우면 주먹, 멀면 공)
-    if(P.veh||aiming()||(TOUCH&&!villains.some(v=>!v.dead&&v.kind!=='truck'&&hyp(v.x-P.x,v.z-P.z)<5.5+v.r)))tryThrow();else melee();}
+    if(P.veh||aiming()){if(!TOUCH||target)tryThrow();}
+    else if(TOUCH&&!villains.some(v=>!v.dead&&v.kind!=='truck'&&hyp(v.x-P.x,v.z-P.z)<5.5+v.r)){if(target)tryThrow();}   // 폰: 겨눌 상대가 있을 때만 던진다(지나가는 학생이 맞지 않게)
+    else melee();}
   if(key.KeyG&&!S.wheel)tryThrow();
   nearAct=null;
   if(P.veh)nearAct={t:'out',txt:'내리기'};
@@ -2485,10 +2490,11 @@ function endMission(win,silent){
   clearGoal(m);carry(null);if(m.d.car){const c=m.d.car;c.keep=false;c.tmp=true;if(!win&&P.veh!==c){const k=vehicles.indexOf(c);if(k>=0)vehicles.splice(k,1);scrapVeh(c.g);}}if(m.d.vic){freeChar(m.d.vic.ch);m.d.vic=null;}   // 실패한 판의 트럭은 바로 치운다(다시 하면 새 트럭이 나온다)
   $('#obj').hidden=true;$('#bossbar').hidden=true;S.briefCd=2;S.armed=false;S.spawnT=10;
   if(win){
-    const rk=m.re?'B':rankOf(m.i,m.el),got=m.def.reward+Math.round(m.def.reward*(rk==='S'?.5:rk==='A'?.2:0));   // 중간부터 다시 한 판은 등급을 매기지 않는다
+    const rk=m.re?'B':'SAB'[Math.min(2,'SAB'.indexOf(rankOf(m.i,m.el))+(m.dem||0))],   // 민원 한 건마다 등급이 한 단계 내려간다
+      got=m.def.reward+Math.round(m.def.reward*(rk==='S'?.5:rk==='A'?.2:0));   // 중간부터 다시 한 판은 등급을 매기지 않는다
     save.best=save.best||[];if(!m.re&&(!save.best[m.i]||m.el<save.best[m.i]))save.best[m.i]=Math.round(m.el*10)/10;
     save.coins+=got;if(save.mission===m.i)save.mission=m.i+1;P.hp=Math.min(100,P.hp+40);S.demerit=0;clearEnforcers();   // 임무를 마치면 민원도 씻긴다
-    showPass(m.def.name,rk,m.re?'이어서 완수':clockTx(m.el),got);sfx.win();setTimeout(()=>toast('수첩에 적음 · '+CLUE[m.i]),3900);
+    showPass(m.def.name,rk,(m.re?'이어서 완수':clockTx(m.el))+(m.dem?' · 민원 '+m.dem+'건':''),got);sfx.win();setTimeout(()=>toast('수첩에 적음 · '+CLUE[m.i]),3900);
     radioQ.length=0;for(const q of TALK[m.i].win)radio(...q);if(m.i<MISSIONS.length-1){S.nextT=30;S.nextI=m.i+1;S.nextRe=false;S.nextPh=0;}
     if(m.i===MISSIONS.length-1&&!save.cleared&&!S.endDue){S.endDue=true;setTimeout(showEnding,4000);}
   }else{
@@ -2570,7 +2576,7 @@ function showEnding(){
   S.endDue=false;save.cleared=true;persist();   // 결말 창이 실제로 뜰 때 «다 깸»을 적는다
   S.mode='brief';S.briefI=-1;if(document.pointerLockElement)document.exitPointerLock();
   $('#endTx').textContent='장부에는 담뱃값, 판돈, 뜯은 급식비가 날짜별로 적혀 있었습니다. 백 선배는 경찰에 넘겨졌습니다. 붙잡힌 학생들은 벌 대신 상담을 받고, 빚은 없던 일이 됐으며, 한 달 동안 운동장을 쓸기로 했습니다. 4시 하교 종은 제때 울렸습니다.';
-  $('#endList').innerHTML=notesHtml()+'<b>붙잡은 일진과 배후</b><span>'+save.kills+'명</span><b>경위서를 쓴 횟수</b><span>'+save.busted+'번</span>';
+  $('#endList').innerHTML=notesHtml()+'<b>붙잡은 일진과 배후</b><span>'+save.kills+'명</span><b>받은 민원</b><span>'+(save.dems||0)+'건</span>';
   for(let i=0;i<4;i++)setTimeout(()=>sfx.bell(),i*520);for(const st of students)st.cheer=2.2;
   {const im=$('#endImg');im.onload=()=>{im.style.display='block';};im.src='img/s2-ending.jpg';}
   $('#ending').hidden=false;
@@ -2761,6 +2767,7 @@ function hud(dt){
     let fl='던지기',off=false;   // 큰 단추 글자는 지금 누르면 일어나는 일 그대로
     if(S.room==='class'){fl='붙잡기';off=!(nearAct&&nearAct.t==='grab');}
     else if(!P.veh){let bd=5.5,bv=null;for(const v of villains){if(v.dead||v.kind==='truck')continue;const d=hyp(v.x-P.x,v.z-P.z)-v.r;if(d<bd){bd=d;bv=v;}}if(bv)fl=bv.T.student?'붙잡기':'때리기';}
+    if(fl==='던지기'&&!target)off=true;   // 던질 상대가 없으면 흐리게
     if(H.fl!==fl){H.fl=fl;$('#tThrow').textContent=fl;}
     if(H.flo!==off){H.flo=off;$('#tThrow').classList.toggle('off',off);}
     const inV=!!P.veh;if(H.inV!==inV){H.inV=inV;$('#tJump').innerHTML=inV?'브레<br>이크':'점프';$('#tDg').textContent=inV?'경적':'피하기';}
