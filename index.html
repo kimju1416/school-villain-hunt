@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>방과후 소탕전</title>
-<meta name="description" content="체육 선생님이 되어 학교 일진 무리와 그 뒤의 어른을 바로잡는 3D 오픈월드 액션 게임. PC와 폰 가로 화면에서 됩니다.">
+<meta name="description" content="체육 선생님, 교장 선생님, 영어 선생님 중 한 명이 되어 학교 일진 무리와 그 뒤의 어른을 바로잡는 3D 오픈월드 액션 게임. PC와 폰 가로 화면에서 됩니다.">
 <meta name="theme-color" content="#20160F">
 <meta property="og:type" content="website">
 <meta property="og:title" content="방과후 소탕전">
-<meta property="og:description" content="체육 선생님이 되어 학교 일진 무리와 그 뒤의 어른을 바로잡는 3D 오픈월드 액션 게임.">
+<meta property="og:description" content="체육 선생님, 교장 선생님, 영어 선생님 중 한 명이 되어 학교 일진 무리와 그 뒤의 어른을 바로잡는 3D 오픈월드 액션 게임.">
 <meta property="og:url" content="https://kimju1416.github.io/school-villain-hunt/">
 <meta property="og:image" content="https://kimju1416.github.io/school-villain-hunt/img/og.jpg?v=d1">
 <meta name="twitter:card" content="summary_large_image">
@@ -190,6 +190,13 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
 #title p{color:#f1e6d8;font-size:16px;margin-top:10px;max-width:520px;line-height:1.55}
 #title .btns{margin-top:18px}
 #title .hint{color:#d9c8b4;font-size:13px;margin-top:14px}
+#pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.pk{display:flex;align-items:stretch;gap:0;padding:0;background:rgba(14,10,6,.55);border:2px solid rgba(255,255,255,.16);border-radius:8px;overflow:hidden;color:#fff;font:inherit;text-align:left;cursor:pointer;min-width:0}
+.pk img{width:54px;height:68px;object-fit:cover;object-position:50% 0;display:block;background:#9AA3AD;flex:none}
+.pk div{display:flex;flex-direction:column;justify-content:center;padding:0 12px 0 10px}
+.pk b{font-size:15px;font-weight:800;letter-spacing:-.02em}
+.pk span{font-size:12px;color:#d9c8b4;margin-top:2px;white-space:nowrap}
+.pk[aria-checked=true]{border-color:#fff;background:rgba(14,10,6,.78)}
 #fade{position:fixed;inset:0;background:#0b0907;opacity:0;pointer-events:none;transition:opacity .45s;z-index:1}
 #fade.on{opacity:1}
 #place{position:absolute;right:20px;bottom:18px;text-align:right;color:#fff;font-weight:800;font-size:clamp(22px,3vw,34px);letter-spacing:-.02em;line-height:1.1;text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 14px rgba(0,0,0,.6);opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s}
@@ -228,6 +235,11 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
   #title p{font-size:14px;margin-top:6px;max-width:440px;line-height:1.5}
   #title .btns{margin-top:12px}
   #title .hint{font-size:12px;margin-top:8px}
+  #pick{margin-top:8px;gap:6px}
+  .pk img{width:38px;height:48px}
+  .pk div{padding:0 9px 0 8px}
+  .pk b{font-size:13px}
+  .pk span{font-size:11px}
   .btn{height:44px}
   .modal{padding:10px calc(10px + var(--sr)) calc(10px + var(--sb)) calc(10px + var(--sl))}
   .card{padding:16px;width:min(640px,100%)}
@@ -299,6 +311,7 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
   <div class="in">
     <h1>방과후 소탕전</h1>
     <p>담배, 도박, 급식비 갈취. 새봄중학교 일진 무리 뒤에는 학생을 부리는 어른이 있습니다. 하교 종이 울리기 전에 학교를 바로잡으세요.</p>
+    <div class="pick" id="pick" role="radiogroup" aria-label="선생님 고르기"></div>
     <div class="btns">
       <button class="btn pri" id="btnStart">시작</button>
       <button class="btn" id="btnNew" hidden>처음부터</button>
@@ -1344,8 +1357,19 @@ function sitChar(ch,fx=SIT_KNEE){if(ch.sk){poseSk(ch,0,0,0,true,0,fx);return;}co
 
 // ───────── 게임 상태 ─────────
 const S={mode:'title',t:0,dt:.016,shake:0,hitStop:0,combo:0,comboT:0,demerit:0,demCalm:0,demCd:0,enfT:0,mission:null,lookT:-9,spawnT:0,briefCd:0,briefI:-1,armed:true,chT:0,slowT:0,downT:0,camZ:0,hornT:0,tidyT:0};
+// 고를 수 있는 주인공 셋. spd 걷기·달리기 빠르기, pow 주먹·붙잡기 힘, def 받는 아픔 (1이 강 선생)
+const HEROES={
+  kang:{model:'teacher',name:'강 선생',call:'강 선생',role:'체육 선생님',tr:'고르게 잘함',spd:1,pow:1,def:1,bye:'다들 수고했다. 내일 체육 시간에 보자.',
+    o:{shirt:'#F2F0EA',pants:'#22304F',hair:'#17130F',whistle:true,shoe:'#F2F0EA'}},   // 흰 반팔 티·남색 반바지·빨간 호루라기 (형님 캐릭터 옷)
+  prin:{model:'hero_prin',name:'한 교장',call:'교장 선생님',role:'교장 선생님',tr:'느리지만 힘세고 잘 버팀',spd:.9,pow:1.3,def:.75,bye:'다들 수고 많았습니다. 내일 아침 조회 때 봅시다.',
+    o:{shirt:'#1C2440',pants:'#1C2440',hair:'#B9B9B9'}},
+  fem:{model:'hero_fem',name:'윤 선생',call:'윤 선생',role:'영어 선생님',tr:'빠르지만 힘이 약함',spd:1.12,pow:.82,def:1.1,bye:'다들 고생했어. 내일 영어 시간에 보자.',
+    o:{shirt:'#33593F',pants:'#33507A',hair:'#17130F'}}};
+let HERO=HEROES[save.hero]||HEROES.kang;
+const heroLook=()=>Object.assign({model:HERO.model,alt:0},HERO.o);
+const HN=s=>s==='@bye'?HERO.bye:s.replace(/강 선생/g,HERO.call),HNM=w=>w==='강 선생'?HERO.name:w;   // 대사 속 주인공 이름을 고른 사람으로
 const P={x:0,z:74,y:0,vy:0,vx:0,vz:0,yaw:PI,hp:100,st:100,stWait:0,tired:false,inv:0,weapon:0,cd:0,act:0,thrT:-1,rel:0,thrW:0,mT:-1,mI:0,mNext:0,rollT:0,rollCd:0,rdx:0,rdz:0,whCd:0,veh:null,walkT:0,kx:0,kz:0,catchT:0,r:.5,
-  ch:makeChar({shirt:'#F2F0EA',pants:'#22304F',hair:'#17130F',whistle:true,shoe:'#F2F0EA'})};   // 흰 반팔 티·남색 반바지·빨간 호루라기 (형님 캐릭터 옷)
+  ch:makeChar(heroLook())};
 // 사람 모델을 읽는다. 읽히는 대로 이미 서 있는 사람들도 바꿔 끼운다 (없거나 못 읽으면 빚어 만든 몸 그대로)
 const reQ=[];   // 추가 모델이 도착하면 갈아입힐 사람들. 한 프레임에 한 명씩 (한꺼번에 하면 화면이 멈칫한다)
 function loadModels(pack){for(const key in pack){
@@ -1356,6 +1380,12 @@ function loadModels(pack){for(const key in pack){
 function reskin([ch,key]){if(!MODELS[key]||!ch.g.parent||ch.o.model===key||(ch.o.hero&&ch.o.model===ch.o.hero))return;
   let done=null;ch.g.traverse(q=>{if(q.isSkinnedMesh&&q.skeleton!==done){done=q.skeleton;q.skeleton.dispose();}});ch.sk=null;ch.face=null;ch.lv=undefined;ch.o.model=key;skinChar(ch);}
 loadModels(window.CHAR||{});
+const HFILE={prin:'h_prin.js?v=1',fem:'h_fem.js?v=1'};let heroQ=Promise.resolve();const heroLd={};
+function loadHero(k){const f=HFILE[k];if(!f||MODELS[HEROES[k].model]||heroLd[k])return;heroLd[k]=1;   // 교장·윤 선생 모델은 고를 때 받는다 (하나씩 차례로)
+  heroQ=heroQ.then(()=>new Promise(res=>{const sc=document.createElement('script');sc.src=f;sc.onload=()=>{loadModels(window.CHARH||{});window.CHARH=null;res();};sc.onerror=()=>{heroLd[k]=0;res();};document.body.appendChild(sc);}));}
+function setHero(k){if(!HEROES[k])return;HERO=HEROES[k];save.hero=k;persist();loadHero(k);
+  const old=P.ch;P.ch=makeChar(heroLook());P.ch.g.position.set(P.x,P.y,P.z);P.ch.g.rotation.y=P.yaw;freeChar(old);P.held=null;}
+loadHero(save.hero);
 let camYaw=PI,camPitch=.22,camDist=7.2,spdK=0;const CAMZ=[1,1.45,.7],CAMK=TOUCH?.72:1;   // 폰은 화면이 작아 카메라를 당긴다(사람이 크게 보이게)
 const key={},joy={x:0,y:0,id:-1,ox:0,oy:0};
 let fireHeld=false,jumpHeld=false,target=null,nearAct=null,wasLocked=false,lookId=-1,lookX=0,lookY=0;
@@ -1967,7 +1997,7 @@ function meleeHit(M){
   const fx=sin(P.yaw),fz=cos(P.yaw),pw=1+.2*save.ball,kick=P.mI===2;let n=0;
   for(const v of villains){if(v.dead||v.kind==='truck')continue;const dx=v.x-P.x,dz=v.z-P.z,d=hyp(dx,dz);
     if(d-v.r>M.r||(d>.4&&Math.acos(clamp((dx*fx+dz*fz)/d,-1,1))>M.arc))continue;
-    const stu=v.T.student;hurtVillain(v,M.dmg*pw,fx,fz,stu?1:M.kb);n++;
+    const stu=v.T.student;hurtVillain(v,M.dmg*pw*HERO.pow,fx,fz,stu?1:M.kb);n++;
     if(v.dead){if(kick&&!stu){v.vx=fx*13;v.vz=fz*13;v.fly=.65;}}
     else if(!v.T.big){v.stun=Math.max(v.stun,stu?.85:kick?.7:.3);if(v.state==='wind')v.state='idle';v.cd=Math.max(v.cd,.5);if(kick&&!stu)v.fly=.5;}}
   for(const p of props){const dx=p.x-P.x,dz=p.z-P.z;if(hyp(dx,dz)<M.r+p.r-.3&&dx*fx+dz*fz>0){const k=kick?16:7;p.vx+=fx*k;p.vz+=fz*k;if(!n)sfx.hit();}}   // 물건과 축구공도 차인다
@@ -2128,7 +2158,7 @@ for(const p of ROOMS.class.seats){const ch=makeChar({...LOOK.student(),pack:0,sc
   const C=ROOMS.cafe,N=ROOMS.nurse,K=ROOMS.class;
   T('cafe',C.cx+5.2,C.cz-C.d/2+.36,0,{shirt:'#F4F1EA',pants:'#F4F1EA',chef:true},()=>save.mission>2?'이제 애들이 마음 놓고 간식 받아 가요.':'요즘 급식비를 뺏기는 애들이 있어요.');
   T('nurse',N.cx-2.7,N.cz-N.d/2+.38,0,{shirt:'#F6F6F2'},()=>save.mission>1?'아프면 약장에서 약 받아 가세요.':'맞고 오는 애들이 늘었어요. 걱정이에요.');
-  T('class',K.cx-6.9,K.cz-K.d/2+1.2,0,{shirt:'#DCE4EC'},()=>save.mission>1?'덕분에 조용히 공부합니다. 고마워요, 강 선생.':'뒷자리 애들이 자습 시간에 판을 벌여요.');}
+  T('class',K.cx-6.9,K.cz-K.d/2+1.2,0,{shirt:'#DCE4EC'},()=>save.mission>1?'덕분에 조용히 공부합니다. 고마워요, '+HERO.call+'.':'뒷자리 애들이 자습 시간에 판을 벌여요.');}
 // 학교 밖 인도를 도는 시민들. 인도를 따라 한 바퀴 돌고, 차를 빌리면 그중 한 사람이 운전자로 내린다
 const civPt=(u,off)=>{const hx=146+off,hz=113.3+off,A=2*hx,B=2*hz,d=((u%1)+1)%1*(2*A+2*B);
   return d<A?{x:-hx+d,z:-hz}:d<A+B?{x:hx,z:-hz+d-A}:d<2*A+B?{x:hx-(d-A-B),z:hz}:{x:-hx,z:hz-(d-2*A-B)};};
@@ -2349,7 +2379,7 @@ function updatePlayer(dt){
       const k=len>1?1/len:1,fx=sin(camYaw),fz=cos(camYaw),mx=(fx*iy-fz*ix)*k,mz=(fz*iy+fx*ix)*k;
       if(P.st<=0)P.tired=true;else if(P.st>25)P.tired=false;
       const run=(key.ShiftLeft||key.ShiftRight||hyp(joy.x,joy.y)>.95)&&!P.tired&&!aim;
-      sp=7.4*(1+.1*save.shoe)*(run?1.6:aim?.6:1)*(P.mT>=0?(P.mTg?.3:.8):1)*Math.min(1,len);   // 헛손질은 발을 거의 안 묶는다
+      sp=7.4*(1+.1*save.shoe)*HERO.spd*(run?1.6:aim?.6:1)*(P.mT>=0?(P.mTg?.3:.8):1)*Math.min(1,len);   // 헛손질은 발을 거의 안 묶는다
       if(run){P.st=Math.max(0,P.st-11*dt);P.stWait=.5;}
       P.x+=mx*sp*dt;P.z+=mz*sp*dt;
       if(!aim&&P.act<.3&&!(P.thrT>=0)&&P.mT<0)P.yaw+=angDiff(Math.atan2(mx,mz),P.yaw)*Math.min(1,dt*12);
@@ -2426,7 +2456,7 @@ function banner(t,sub='',dur=1.8,cls=''){const el=$('#banner');el.innerHTML=t+(s
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2500);}
 function damagePlayer(dmg,fx,fz,kb=6){
   if(P.inv>0||S.mode!=='play')return;
-  if(P.veh)dmg*=P.veh.T.guard;dmg=Math.max(1,Math.round(dmg));P.hp-=dmg;P.inv=.7;S.shake=Math.max(S.shake,.4);sfx.hurt();
+  if(P.veh)dmg*=P.veh.T.guard;else dmg*=HERO.def;dmg=Math.max(1,Math.round(dmg));P.hp-=dmg;P.inv=.7;S.shake=Math.max(S.shake,.4);sfx.hurt();
   vig.style.opacity=1;setTimeout(()=>vig.style.opacity=0,180);dmgNum(P.x,P.y+2.4,P.z,'-'+dmg,'b');
   if(!P.veh){const dx=P.x-fx,dz=P.z-fz,d=hyp(dx,dz)||1;P.kx+=dx/d*kb;P.kz+=dz/d*kb;if(P.mT<0&&P.rollT<=0)P.hurtT=.32;}   // 맞으면 몸을 젖히며 움찔한다
   if(P.hp<=0){P.hp=0;sendBack('ko');}
@@ -2591,7 +2621,7 @@ const TALK=[
   {start:['오 교감','자습 중입니다. 뒤에서 조용히 걸어가 한 명씩 붙잡으세요.'],mid:null,win:[['판돈 짱','폰에 깔린 판은 백 선배가 깔아 준 거예요. 저도 빚졌어요...'],['강 선생','그 빚은 없던 일이다. 상담실로 가자.',3],['백 선배 · 전화','그 판, 내 거야. 애들 빚은 선생이 갚아 주나?',3.6],['오 교감','급식실에서 후배들 돈을 뺏는 무리가 있답니다.',3.4]]},
   {start:['영양 선생님','저기예요! 저 덩치가 앞장서요.'],mid:null,win:[['오 교감','뺏은 돈은 전부 백 선배에게 올라갔답니다. 피해 학생은 상담을 시작했습니다.'],['오 교감','급식 트럭에 누가 상자를 싣고 있답니다. 교직원 주차장으로 가세요!']]},
   {go:['영양 선생님','트럭이 정문 밖으로 나가요! 주차장 차를 타고 쫓아가세요.'],mid:['트럭 몰던 형','더 밟아! 선생이 따라붙는다!'],win:[['오 교감','짐칸에 담배 상자와 돈 봉투가 가득합니다. 경찰에 넘기겠습니다.'],['백 선배 · 전화','트럭까지 뺏어? 좋아, 정문에서 보자. 장부는 내가 들고 있다.',3.8],['오 교감','백 선배가 정문에 나타났습니다. 하교 종까지 5분입니다!']]},
-  {mid:null,win:[['오 교감','장부가 들어왔습니다. 경찰이 백 선배를 데려갔고, 학생들은 상담과 봉사로 풀겠습니다.'],['강 선생','다들 수고했다. 내일 체육 시간에 보자.',3]]}];
+  {mid:null,win:[['오 교감','장부가 들어왔습니다. 경찰이 백 선배를 데려갔고, 학생들은 상담과 봉사로 풀겠습니다.'],['강 선생','@bye',3]]}];
 const CLUE=['담배는 버스 정류장의 어른이 팔았고, 시킨 사람은 백 선배다','폰 도박판은 백 선배가 깔아 줬고 학생들은 빚을 졌다','뺏긴 급식비는 전부 백 선배에게 올라갔다','트럭 짐칸에서 담배 상자와 돈 봉투가 나왔다','장부가 증거로 넘어가 백 선배는 경찰에 넘겨졌다'];
 const PAR=[150,90,110,150,150],rankOf=(i,t)=>t<=PAR[i]?'S':t<=PAR[i]*1.6?'A':'B',clockTx=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 // 무전 자막: 짧은 대사를 차례로 띄운다
@@ -2599,7 +2629,7 @@ const radioQ=[];let radioT=0;
 function radio(who,text,dur=3.4){radioQ.push([who,text,dur]);}
 function talkTick(rdt){
   const el=$('#radio'),live=S.mode==='play'||S.mode==='intro';if(live)radioT-=rdt;
-  if(radioT<=0){if(radioQ.length){const q=radioQ.shift();el.firstChild.textContent=q[0];el.lastChild.textContent=q[1];el.className=q[0]==='강 선생'?'me':/백 선배|모르는 번호/.test(q[0])?'foe':'';el.hidden=false;radioT=q[2];
+  if(radioT<=0){if(radioQ.length){const q=radioQ.shift();el.firstChild.textContent=HNM(q[0]);el.lastChild.textContent=HN(q[1]);el.className=q[0]==='강 선생'?'me':/백 선배|모르는 번호/.test(q[0])?'foe':'';el.hidden=false;radioT=q[2];
       if(S.mode==='play'){if(/전화/.test(q[0])){tone(1180,.1,'sine',.07);tone(1180,.1,'sine',.07,0,.17);}else tone(880,.05,'square',.05);}}else if(!el.hidden)el.hidden=true;}
   for(let i=bubbles.length-1;i>=0;i--)if((bubbles[i].t-=rdt)<=0)bubbles.splice(i,1);
   if(S.nextT>0){if(S.mode==='play')S.nextT-=rdt;if(S.nextT<=0||S.mission||S.mode==='title')S.nextT=0;}
@@ -2739,7 +2769,7 @@ function playScene(i,after){
 }
 function nextLine(){
   const q=cine;if(!q||!q.L)return;q.li++;q.lt=0;if(q.li>=q.L.length){endIntro();return;}
-  const[who,tx]=q.L[q.li],el=$('#cineSay');el.className=who==='강 선생'?'me':/백 선배|몰던 형|파는 형/.test(who)?'foe':'';el.firstChild.textContent=who;el.lastChild.textContent=tx;q.ld=1.5+tx.length*.075;
+  const[who,tx]=q.L[q.li],el=$('#cineSay');el.className=who==='강 선생'?'me':/백 선배|몰던 형|파는 형/.test(who)?'foe':'';el.firstChild.textContent=HNM(who);el.lastChild.textContent=HN(tx);q.ld=1.5+HN(tx).length*.075;
   tone(who==='강 선생'?520:/백 선배|몰던 형|파는 형/.test(who)?300:700,.05,'square',.04);
 }
 function skipIntro(){const q=cine;if(!q)return;if(q.L){if(q.lt>.3)nextLine();}else if(q.t>.5)endIntro();}
@@ -3110,6 +3140,8 @@ $('#titleHint').textContent=TOUCH?'가로 화면으로 합니다. 조작은 «�
 {const im=new Image();im.onload=()=>{$('#title').style.backgroundImage='url(img/title4.jpg?v=d1)';};im.src='img/title4.jpg?v=d1';}
 {const more=['h_vice.js?v=1','char2.js?v=1','h_loud.js?v=1','h_nutri.js?v=1','h_baek.js?v=1'],next=()=>{const f=more.shift();if(!f)return;const sc=document.createElement('script');sc.src=f;
   sc.onload=()=>{loadModels(window.CHARX||{});window.CHARX=null;setTimeout(next,400);};sc.onerror=()=>setTimeout(next,400);document.body.appendChild(sc);};setTimeout(next,1500);}   // 추가 사람 모델은 첫 화면이 뜬 뒤에 받는다
+{const box=$('#pick'),draw=()=>{box.innerHTML=Object.keys(HEROES).map(k=>{const h=HEROES[k];return '<button class="pk" role="radio" data-k="'+k+'" aria-checked="'+(h===HERO)+'"><img src="img/pick-'+k+'.jpg?v=1" alt=""><div><b>'+h.name+'</b><span>'+h.role+' · '+h.tr+'</span></div></button>';}).join('');};
+  draw();box.onclick=e=>{const b=e.target.closest('.pk');if(!b||HEROES[b.dataset.k]===HERO)return;setHero(b.dataset.k);draw();sfx.step&&sfx.step();};}   // 선생님 고르기 (첫 화면에서만)
 window.__ready=true;$('#btnStart').disabled=false;$('#btnStart').textContent='시작';
 {const e=$('#err');if(window.__softed){e.textContent='그림 일부를 불러오지 못했습니다. 새로 고치면 다시 받습니다.';e.style.display='block';setTimeout(()=>{e.style.display='none';},8000);}else e.style.display='none';}
 if(save.started){$('#btnStart').textContent='이어하기';$('#btnNew').hidden=false;}
