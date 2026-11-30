@@ -237,6 +237,7 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
   #cineGoal{font-size:14px}
 }
 .btn:disabled{opacity:.6;cursor:default}
+#c{filter:contrast(1.06) saturate(1.1)}
 #err{pointer-events:none;z-index:99;position:fixed;left:12px;bottom:12px;right:12px;color:#fff;background:#C0392B;padding:10px;border-radius:10px;font-size:13px;display:none;white-space:pre-wrap}
 </style>
 </head>
@@ -477,7 +478,8 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,TOUCH?1.5:2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.5;
 const scene=new THREE.Scene();
-let FOGN=260,FOGF=1100;scene.fog=new THREE.Fog(0xAECBEA,FOGN,FOGF);
+// 줄인 세상에 맞춰 안개를 당겼다: 아파트·산이 뿌옇게 물러나 깊이가 보인다
+let FOGN=TOUCH?60:75,FOGF=TOUCH?520:620;scene.fog=new THREE.Fog(0xAECBEA,FOGN,FOGF);
 const camera=new THREE.PerspectiveCamera(60,1,0.6,1500);renderer.setClearColor(0x16181C);
 let baseFov=56,aimK=0,aimHeld=false;
 let composer=null;
@@ -522,8 +524,8 @@ function bakeEnv(){ // 차 도장·유리에 비칠 하늘. 해가 기울면 다
   const rt=pm.fromScene(es,0,.1,1000);scene.environment=rt.texture;pm.dispose();gp.geometry.dispose();gp.material.dispose();if(envRT)envRT.dispose();envRT=rt;
 }
 bakeEnv();
-const hemi=new THREE.HemisphereLight(0xCFE2FF,0x7E7A70,2.5);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xFFF1DA,9.5);
+const hemi=new THREE.HemisphereLight(0xCFE2FF,0x7E7A70,2.05);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xFFF1DA,10.4);
 sun.castShadow=true;sun.shadow.mapSize.set(TOUCH?2048:4096,TOUCH?2048:4096);
 const SHE=TOUCH?46:75;   // 그림자를 그리는 범위(m). 폰은 좁혀서 그림자에 들어가는 물체를 줄인다
 Object.assign(sun.shadow.camera,{left:-SHE,right:SHE,top:SHE,bottom:-SHE,near:1,far:320});
@@ -536,7 +538,7 @@ const DAYS=[0,.24,.5,.76,1],DAYC={fog:[0xAECBEA,0xE8B998],sun:[0xFFF1DA,0xFFB87A
 let GLOW=null;
 const dayCol=(p,k)=>dc1.set(p[0]).lerp(dc2.set(p[1]),k);
 let dayK=0,envK=0;
-function outLight(){const k=dayK;scene.fog.color.copy(dayCol(DAYC.fog,k));sun.color.copy(dayCol(DAYC.sun,k));sun.intensity=9.5-1.2*k;hemi.color.copy(dayCol(DAYC.hemi,k));hemi.groundColor.copy(dayCol(DAYC.gnd,k));hemi.intensity=2.5-.15*k;}
+function outLight(){const k=dayK;scene.fog.color.copy(dayCol(DAYC.fog,k));sun.color.copy(dayCol(DAYC.sun,k));sun.intensity=10.4-1.4*k;hemi.color.copy(dayCol(DAYC.hemi,k));hemi.groundColor.copy(dayCol(DAYC.gnd,k));hemi.intensity=2.05-.1*k;}   // 틈새 그늘 효과가 없는 폰에서도 납작해 보이지 않게 그늘을 더 어둡게 둔다
 function applyDay(k,bake){
   dayK=k;SUN_DIR.copy(SUN_DAY).lerp(SUN_DUSK,k).normalize();sky.material.uniforms.dk.value=k;clouds.material.uniforms.tint.value.setRGB(1-.08*k,1-.42*k,1-.56*k);
   LAMP.color.setHex(0xFFF1C8).multiplyScalar(1+2.6*k);if(GLOW){GLOW.material.opacity=clamp((k-.3)/.7,0,1)*.55;GLOW.visible=k>.3&&sunDir!==IN_DIR;}for(const r of RIDGE)r.material.color.copy(dayCol(r.userData.c,k));
@@ -573,6 +575,7 @@ function texMat(name,color,rx=1,ry=1,opt={},tint='#ffffff'){
     m.map=c;m.color.set(tint);m.needsUpdate=true;});}   // 그림은 조금 뒤에 붙는다 → userData.tex 표시로 «민무늬 합치기»에서 뺀다
   return m;
 }
+const IK=1/WK;   // 줄인 세상(WORLD) 안에 놓는 작은 물건의 가로·세로에 곱해 눈에 보이는 크기를 지킨다
 GEO.wall=GEO.box.clone();GEO.wall.clearGroups();GEO.wall.addGroup(0,12,0);GEO.wall.addGroup(24,12,1);   // 상자의 옆면만: ±x 면과 ±z 면 두 묶음
 const boxes=[],circles=[],mapRects=[];      // 부딪히는 것들과 미니맵용 도형
 function addBox(w,h,d,color,x,y,z,parent=scene){const m=new THREE.Mesh(GEO.box,typeof color==='string'?mat(color):color);m.scale.set(w,h,d);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m;}
@@ -642,7 +645,12 @@ function building(cx,cz,w,d,h,o={}){
   const m=new THREE.Mesh(GEO.wall,[fx,fz]);m.scale.set(w,h,d);m.position.set(cx,h/2,cz);m.castShadow=m.receiveShadow=true;scene.add(m);   // 지붕은 위에 얹는 테두리 판이 가린다
   addBox(w+.8,.5,d+.8,o.trim||'#A89F8E',cx,h+.25,cz);
   solid(cx-w/2,cx+w/2,cz-d/2,cz+d/2,h+.5);mapRects.push({x0:cx-w/2,x1:cx+w/2,z0:cz-d/2,z1:cz+d/2,c:'#C9C2B2'});
-  if(o.door!==false){addBox(4.4,3,.4,'#5F4B3A',cx+(o.doorX||0),1.5,cz+d/2+.05);addBox(6,.3,2.2,o.trim||'#A89F8E',cx+(o.doorX||0),3.3,cz+d/2+1);}
+  if(o.door!==false){addBox(4.4,3,.4,'#5F4B3A',cx+(o.doorX||0),1.5,cz+d/2+.05);addBox(6,.3,2.2,o.trim||'#A89F8E',cx+(o.doorX||0),3.3,cz+d/2+1);
+    for(const sx of[-1,1])addCyl(.2*IK,3.15,'#D9D2C2',cx+(o.doorX||0)+sx*2.7,1.58,cz+d/2+1.9);addBox(6.6,.14,2.6,'#B9B3A6',cx+(o.doorX||0),.07,cz+d/2+1.3).castShadow=false;}   // 현관 기둥과 디딤판
+  if(useTex&&rows>=2){   // 납작한 사진 벽에 입체를 준다: 층 사이 띠와 벽기둥
+    const fh=h/rows,tc=o.trim||'#CFC6B4';for(let r=1;r<rows;r++)addBox(w+.6*IK,.2,d+.6*IK,tc,cx,fh*r,cz);
+    if(w>=20){const n=Math.round(w/8);for(let i=0;i<=n;i++)for(const sd of[-1,1])addBox(.55*IK,h,.3*IK,tc,cx-w/2+w*i/n,h/2,cz+sd*(d/2+.14*IK));}
+  }
   return m;
 }
 const ground=new THREE.Mesh(GEO.plane,texMat('grass','#7C9558',220,220));ground.rotation.x=-PI/2;ground.scale.set(900,900,1);ground.receiveShadow=true;scene.add(ground);
@@ -661,7 +669,7 @@ for(let x=-60;x<=56;x+=8){flat(x,x+3.5,-42.15,-41.85,'#E9C84B',2);flat(x,x+3.5,6
 for(let z=-34;z<=58;z+=8){flat(-62.15,-61.85,z,z+3.5,'#E9C84B',2);flat(57.85,58.15,z,z+3.5,'#E9C84B',2);}
 for(let i=0;i<7;i++)flat(-112,-104,3+i*7-.1,3+i*7+.1,'#EDEBE6',2);
 { // 트랙과 경기장 선
-  const tr=new THREE.Mesh(new THREE.RingGeometry(.8,1,72),texMat('track','#B6573F',31,18,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8},'#F2E9E4'));
+  const tr=new THREE.Mesh(new THREE.RingGeometry(.8,1,72),texMat('track','#B6573F',31,18,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8},'#D6CAC4'));
   tr.rotation.x=-PI/2;tr.scale.set(47,27,1);tr.position.set(0,.02,25);tr.receiveShadow=true;scene.add(tr);
   const W='#F3EEE4';
   flat(-32,32,10.85,11.15,W,3);flat(-32,32,38.85,39.15,W,3);flat(-32.15,-31.85,11,39,W,3);flat(31.85,32.15,11,39,W,3);flat(-.15,.15,11,39,W,3);
@@ -754,6 +762,8 @@ function tower(x,z,w,d,h){   // 아파트 한 동: 긴 면은 사진 외벽, 좁
     g.fillStyle='rgba(0,0,0,.07)';for(let y=22;y<H;y+=22)g.fillRect(0,y,W,1);
     g.fillStyle='rgba(255,255,255,.94)';g.font='800 33px Pretendard,"Malgun Gothic",sans-serif';g.textAlign='center';g.fillText(no,W/2,56);})}));
   const m=new THREE.Mesh(GEO.wall,[rz?end:side,rz?side:end]);m.scale.set(rz?w:d,h,rz?d:w);m.position.set(x,h/2,z);scene.add(m);addBox(rz?w:d,.3,rz?d:w,'#77746D',x,h+.15,z).castShadow=false;
+  if(Math.max(Math.abs(x),Math.abs(z))<200){const sg=rz?(z>0?-1:1):(x>0?-1:1);   // 안쪽 줄 아파트만: 학교 쪽 면에 층마다 발코니 턱
+    for(let y=3;y<h-1;y+=3)addBox(rz?w+.4:1.1*IK,.16,rz?1.1*IK:w+.4,'#D8D2C5',x+(rz?0:sg*(d/2+.5*IK)),y,z+(rz?sg*(d/2+.5*IK):0)).castShadow=false;}
   const b=addBox(rz?7:5,3.2,rz?5:7,'#BDB8AD',x,h+1.6,z);b.castShadow=false;
 }
 for(const x of[-190,-128,-66,-4,58,120,182]){tower(x,-172,40,15,rand(54,84));tower(x+30,-232,40,15,rand(60,90));tower(x,172,40,15,rand(54,84));tower(x-30,232,40,15,rand(60,90));}
@@ -774,6 +784,10 @@ if(TEXS.manhole){   // 길바닥 맨홀 뚜껑
 }
 { // 상가: 한 칸에 3층 건물 두 채. 길을 보는 앞뒤 면에 사진 외벽을 붙인다
   const FACC=['#CDBFA6','#8E4638','#A9A9A7','#E3E0D8','#B5D4C0'].concat(TEXS.fac6?['#E9E7E0','#B9B6AE','#8E4A3A']:[]),FAC=FACC.map((c,i)=>texMat('fac'+(i+1),c,1,1)),POOL=FACC.map((c,i)=>i).filter(i=>i!==5);   // 6번째는 새봄약국
+  const SIGNM=[['분식','#C8372D'],['학원','#1F4E9E'],['약국','#1E8A5A'],['치킨','#E08A1E'],['미용실','#8A3F8F'],['문구','#2B7FA8'],['카페','#5A4636'],['안경','#2F3A46']].map(([t,c])=>new THREE.MeshLambertMaterial({map:canvasTex(64,192,(g,W,H)=>{
+    g.fillStyle=c;g.fillRect(0,0,W,H);g.fillStyle='rgba(255,255,255,.16)';g.fillRect(3,3,W-6,H-6);g.fillStyle=c;g.fillRect(6,6,W-12,H-12);
+    g.fillStyle='#fff';g.font='800 '+(t.length>2?38:44)+'px "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif';g.textAlign='center';g.textBaseline='middle';[...t].forEach((ch,i)=>g.fillText(ch,W/2,H*(i+.5)/t.length+2));})}));
+  const AWN=['#8E8A82','#7C2F27','#2F4A6B','#3F6B4F','#6B5A45'];
   const bldg=(x,z,w,d,ax)=>{   // ax: 앞면이 ±z를 보는가
     let i=pick(POOL);if(FAC[5]&&ax&&z>0&&Math.abs(x+28.75)<1.5)i=5;   // 정문 건너편 한 채는 약국
     const i2=pick(POOL),fw=ax?w:d,h=fw*WK*rand(.95,1.04);
@@ -785,7 +799,12 @@ if(TEXS.manhole){   // 길바닥 맨홀 뚜껑
       q.receiveShadow=true;scene.add(q);
       const e=new THREE.Mesh(GEO.plane,FAC[sd<0?i2:i]);e.scale.set(ax?d:w,h,1);   // 옆면에도 외벽을 붙여 밋밋한 벽이 안 보이게
       if(ax){e.position.set(x+sd*(w/2+.03),h/2,z);e.rotation.y=sd*PI/2;}else{e.position.set(x,h/2,z+sd*(d/2+.03));e.rotation.y=sd>0?0:PI;}
-      e.receiveShadow=true;scene.add(e);}
+      e.receiveShadow=true;scene.add(e);
+      // 입체: 사진 한 장뿐이던 앞면에 1층 위 차양, 층 띠, 돌출 세로 간판, 실외기를 붙인다
+      const fl=h/3,fx0=ax?x:x+sd*w/2,fz0=ax?z+sd*d/2:z,bx=(al,hg,ou,c,ao,y,oo)=>addBox(ax?al:ou,hg,ax?ou:al,c,fx0+(ax?ao:sd*oo),y,fz0+(ax?sd*oo:ao));
+      bx(fw+.3,.14,.95*IK,pick(AWN),0,fl+.05,.47*IK);bx(fw+.3,.2,.3*IK,'#8E8A82',0,fl*2,.15*IK);
+      for(let k=0;k<2;k++)bx(.8*IK,.58,.42*IK,'#DADCDD',rand(-fw/2+1.6,fw/2-1.6),fl*(1+k)+.6+rand(0,1.3),.22*IK);
+      const so=(Math.random()<.5?-1:1)*(fw/2-.5*IK),sg=new THREE.Mesh(GEO.box,pick(SIGNM));sg.scale.set(ax?.28*IK:.9*IK,2.7,ax?.9*IK:.28*IK);sg.position.set(fx0+(ax?so:sd*.62*IK),fl+1.95,fz0+(ax?sd*.62*IK:so));sg.castShadow=true;scene.add(sg);}
   };
   const shop=(x,z,w,d)=>{const ax=w>d;
     if(ax){bldg(x-w/4,z,w/2-.3,d,true);bldg(x+w/4,z,w/2-.3,d,true);}else{bldg(x,z-d/4,w,d/2-.3,false);bldg(x,z+d/4,w,d/2-.3,false);}
@@ -827,6 +846,18 @@ if(TEXS.bill1){   // 길모퉁이 광고판
     PX.forEach((x,i)=>{const z=s*115.4;addCyl(.15,9.4,'#7B7468',x,4.7,z);addBox(.12,.12,2.2,'#5F5A50',x,8.6,z);addBox(.1,.1,1.5,'#5F5A50',x,7.8,z);circles.push({x,z,r:.2});
       if(i%2)addCyl(.32,.9,'#8E9499',x+.5,7.1,z);
       if(i<PX.length-1&&Math.abs(x+PX[i+1])>1)for(const dz of[-.95,0,.95]){const w=addBox(PX[i+1]-x,.035,.035,'#1B1C1E',(x+PX[i+1])/2,8.72,z+dz);w.castShadow=false;}});
+  }
+  { // 길거리 소품. 시민이 걷는 줄(인도 가운데)은 비워 두고 찻길 쪽·가게 쪽 가장자리에만 놓는다
+    const planter=(x,z,alongX)=>{const a=1.5*IK,b=.6*IK;addBox(alongX?a:b,.5,alongX?b:a,'#8B7E6C',x,.25,z);for(const t of[-.45,0,.45]){const q=new THREE.Mesh(GEO.ico,mat('#4E7F45'));q.scale.set(.42*IK,.36,.42*IK);q.position.set(x+(alongX?t*IK:0),.72,z+(alongX?0:t*IK));q.castShadow=true;scene.add(q);}
+      solid(x-(alongX?a:b)/2,x+(alongX?a:b)/2,z-(alongX?b:a)/2,z+(alongX?b:a)/2,.9);};
+    const vend=(x,z,nz,c)=>{addBox(1.05*IK,1.9,.72*IK,c,x,.95,z);addBox(.8*IK,1.05,.04*IK,'#E9EEF2',x,1.22,z+nz*.37*IK).castShadow=false;addBox(.8*IK,.24,.04*IK,'#1E2024',x,.36,z+nz*.37*IK).castShadow=false;solid(x-.55*IK,x+.55*IK,z-.4*IK,z+.4*IK,2);};
+    for(const sg of[-1,1]){
+      for(let x=-126;x<=126;x+=21)if(Math.abs(x)>14)planter(x,sg*109.5,true);
+      for(let z=-84;z<=84;z+=21)planter(sg*141.4,z,false);
+      for(const kx of[-111,-74,-37,37,74,111])vend(kx+(Math.random()<.5?-1:1)*.2,sg*115.9,-sg,pick(['#C8372D','#1F4E9E','#E9E7E0']));
+      for(const bx of[-6,-4.6,4.6,6]){addCyl(.1*IK,.85,'#E9C84B',bx,.42,sg*108.7);circles.push({x:bx,z:sg*108.7,r:.16});}
+    }
+    for(const sx of[-1,1])for(const z of[6,24,42]){const x=sx*52.2;addBox(.5*IK,.08,1.9*IK,'#9B7A56',x,.46,z);addBox(.08*IK,.46,.08*IK,'#5A5F66',x,.23,z-.8*IK);addBox(.08*IK,.46,.08*IK,'#5A5F66',x,.23,z+.8*IK);addBox(.07*IK,.5,1.9*IK,'#9B7A56',x+sx*.24*IK,.72,z);solid(x-.3*IK,x+.3*IK,z-IK,z+IK,.6);}   // 운동장 가 벤치
   }
   { // 버스 정류장
     const x=58,z=111.6;addBox(4.6,.12,1.7,'#3B4A5A',x,2.55,z);addBox(4.4,1.5,.06,'#9DB4C2',x,1.55,z+.75);for(const dx of[-2.1,2.1])addCyl(.05,2.5,'#4A4E54',x+dx,1.25,z+.75);
@@ -1084,12 +1115,12 @@ function skinChar(ch){
 function freeChar(ch){let done=null;ch.g.traverse(q=>{if(q.isSkinnedMesh&&q.skeleton!==done){done=q.skeleton;q.skeleton.dispose();}});scene.remove(ch.g);}
 function skApply(k,b,tot,ancInv){const r=k.rest.get(b);b.quaternion.copy(r.pInv);if(ancInv)b.quaternion.multiply(ancInv);b.quaternion.multiply(tot).multiply(r.q);}
 function poseSk(ch,t,amt,act,sit,tw=0,fx){   // fx: 싸움 자세. 팔 a(든 각)·e(팔꿈치)·s(옆으로 휘두름), 다리 l(든 각)·k(무릎)·y(옆으로 돌림), 허리 ln 숙임·tw 비틂·rl 옆 기울임, st 발을 앞뒤로 벌린 자세
-  const k=ch.sk,s=sin(t)*amt,c=cos(t)*amt,bend=.22-amt*.7;   // 쉬는 자세의 아래팔이 이미 앞으로 굽어 있어 그만큼 펴 준다
-  const sp=sit?new THREE.Quaternion():fx?QX(fx.ln||0).multiply(QZ(fx.rl||0)).multiply(QY(fx.tw||0)):QX(amt*.1+(tw>0?tw*.3:0)).multiply(QY(act?tw:s*.14)),spI=sp.clone().invert();
+  const k=ch.sk,s=sin(t)*amt,c=cos(t)*amt,bend=.22-amt*1.5;   // 쉬는 자세의 아래팔이 이미 앞으로 굽어 있어 그만큼 펴 준다. 달릴수록 팔꿈치를 접는다
+  const sp=sit?new THREE.Quaternion():fx?QX(fx.ln||0).multiply(QZ(fx.rl||0)).multiply(QY(fx.tw||0)):QX(amt*.24+(tw>0?tw*.3:0)).multiply(QY(act?tw:s*.2)),spI=sp.clone().invert();
   skApply(k,k.spine,sp,null);
   const stK=fx&&fx.st?1-Math.min(1,amt*2.5):0;   // 서 있을 때만 왼발 앞·오른발 뒤로 벌린다. 걸으면 걸음에 묻힌다
   for(const[key,sg]of[['L',1],['R',-1]]){
-    const thr=key==='R'&&act,a=sp.clone().multiply(fx?QY(fx['s'+key]||0).multiply(QX(-fx['a'+key])):QX(thr?-act:sg*s*.7)),at=a.clone().multiply(k['da'+key]);
+    const thr=key==='R'&&act,a=sp.clone().multiply(fx?QY(fx['s'+key]||0).multiply(QX(-fx['a'+key])):QX(thr?-act:sg*s*.85)),at=a.clone().multiply(k['da'+key]);
     skApply(k,k['ar'+key],at,spI);skApply(k,k['el'+key],a.multiply(QX(fx?fx['e'+key]:thr?-.3-Math.max(0,act-2.2)*1.1:bend)).multiply(k['da'+key]),at.clone().invert());
     const own=fx&&fx['l'+key]!==undefined,th=sit?QX(-1.45):own?QY(fx['y'+key]||0).multiply(QX(-fx['l'+key])):QX(-sg*(s*.8+.26*stK)),tt=th.clone().multiply(k['dl'+key]);
     skApply(k,k['th'+key],tt,null);skApply(k,k['kn'+key],th.multiply(QX(sit?1.4:own?fx['k'+key]:Math.max(0,sg*c)*1.25+amt*.12+.28*stK)).multiply(k['dl'+key]),tt.clone().invert());
@@ -1967,7 +1998,7 @@ function interact(){
 }
 // 방에 들어가고 나온다. 안에서는 하늘을 끄고 멀리를 어둡게 해 방만 보이게 한다
 function setInside(on){sky.visible=clouds.visible=!on;scene.fog.color.set(on?0x16181C:0xAECBEA);scene.fog.near=on?40:FOGN;scene.fog.far=on?90:FOGF;
-  sunDir=on?IN_DIR:SUN_DIR;sun.intensity=on?3.8:9.5;sun.color.set(on?0xFFF6E8:0xFFF1DA);hemi.color.set(on?0xF4F0E8:0xCFE2FF);hemi.groundColor.set(on?0x9A9488:0x7E7A70);hemi.intensity=on?3.3:2.5;if(!on)outLight();for(const r of RIDGE)r.visible=!on;if(GLOW)GLOW.visible=!on&&dayK>.3;
+  sunDir=on?IN_DIR:SUN_DIR;sun.intensity=on?3.8:10.4;sun.color.set(on?0xFFF6E8:0xFFF1DA);hemi.color.set(on?0xF4F0E8:0xCFE2FF);hemi.groundColor.set(on?0x9A9488:0x7E7A70);hemi.intensity=on?3.3:2.05;if(!on)outLight();for(const r of RIDGE)r.visible=!on;if(GLOW)GLOW.visible=!on&&dayK>.3;
   const e=on?22:SHE,c=sun.shadow.camera;c.left=c.bottom=-e;c.right=c.top=e;c.updateProjectionMatrix();}
 function goRoom(k,cb){
   if(S.mode!=='play')return;S.mode='fade';fireHeld=aimHeld=false;$('#fade').classList.add('on');
@@ -2023,7 +2054,7 @@ function updatePlayer(dt){
     if(jump&&P.y<=0){P.vy=7.4;sfx.step();}
     P.y+=P.vy*dt;P.vy-=20*dt;if(P.y<0){P.y=0;P.vy=0;}
     collide(P,.5);pushVeh(P,.5);
-    P.walkT+=dt*sp*2.2;const g=P.ch.g;g.visible=true;g.position.set(P.x,P.y,P.z);g.rotation.y=P.yaw;{const fp=fightPose();if(fp){poseChar(P.ch,P.walkT,clamp(sp/5,0,1)*.45,0,0,fp);if(fp.dy)g.position.y+=fp.dy;if(fp.fw){g.position.x+=sin(P.yaw)*fp.fw;g.position.z+=cos(P.yaw)*fp.fw;}if(fp.ry)g.rotation.y+=fp.ry;}else{const tp=throwPose();poseChar(P.ch,P.walkT,clamp(sp/5,0,1)*.8,tp[0],tp[1]);}}
+    P.walkT+=dt*sp*2.2*WK;P.runK=lerp(P.runK||0,clamp((sp-8)/4,0,1),Math.min(1,dt*6));const g=P.ch.g;g.visible=true;g.position.set(P.x,P.y+Math.abs(sin(P.walkT))*.06*clamp(sp/9,0,1),P.z);g.rotation.y=P.yaw;{const fp=fightPose();if(fp){poseChar(P.ch,P.walkT,clamp(sp/5,0,1)*.45,0,0,fp);if(fp.dy)g.position.y+=fp.dy;if(fp.fw){g.position.x+=sin(P.yaw)*fp.fw;g.position.z+=cos(P.yaw)*fp.fw;}if(fp.ry)g.rotation.y+=fp.ry;}else{const tp=throwPose();poseChar(P.ch,P.walkT,clamp(sp/5,0,1)*.8,tp[0],tp[1]);}}
   }
   P.vx=(P.x-ox)/dt;P.vz=(P.z-oz)/dt;
   if(P.carry){const c=CARRY[P.carry];c.visible=!(P.veh&&!P.ch.g.visible);c.position.set(P.x,P.y+(P.veh?2.25:P.carry==='bell'?2.12:2),P.z);c.rotation.set(0,P.yaw,0);}   // 머리에 이고 나른다
@@ -2053,7 +2084,7 @@ function updateCamera(dt){
   const want=(P.veh?P.veh.T.cam:S.room?5.2:7.2)*(S.room?1:CAMZ[S.camZ]*CAMK)+(S.downT>0?5:0);camDist=lerp(camDist,want,Math.min(1,dt*3));
   if(S.downT>0){S.downT-=dt;camPitch=Math.min(.95,camPitch+dt*.3);camYaw+=dt*.25;}   // 쓰러지거나 적발되면 카메라가 천천히 물러난다
   if(P.veh&&S.t-S.lookT>1.3&&Math.abs(P.veh.speed)>1.5)camYaw+=angDiff(P.veh.yaw+(P.veh.speed<0?PI:0),camYaw)*Math.min(1,dt*2.4);
-  const lb=P.veh&&key.KeyC?PI:0,cp=cos(camPitch),sp=sin(camPitch),sy=sin(camYaw+lb),cy=cos(camYaw+lb),ty=P.y*.6+(free?1.75:1.5+aimK*.2),shK=free?lerp(.55,.95,aimK):.95*aimK;
+  const lb=P.veh&&key.KeyC?PI:0,cp=cos(camPitch),sp=sin(camPitch),sy=sin(camYaw+lb),cy=cos(camYaw+lb),ty=P.y*.6+(free?1.75:1.5+aimK*.2)+(P.veh?0:sin(P.walkT*2)*.035*(P.runK||0)),shK=free?lerp(.55,.95,aimK):.95*aimK;
   // 조준할 때는 오른쪽 어깨 뒤로 바짝 붙어 화면 가운데가 곧 던지는 방향이 된다
   const KC=S.room?1:WK,HK=1/KC;   // 카메라 거리는 화면에 보이는 미터로 잡고, 게임 좌표로는 1/WK만큼 더 멀리 둔다
   let px=P.x-cy*shK*HK,pz=P.z+sy*shK*HK;const full=lerp(camDist,3.3,aimK),RM=S.room?ROOMS[S.room]:null,WM=.7;
@@ -2072,7 +2103,7 @@ function updateCamera(dt){
   camera.position.set(camL.x*KC+rand(-sh,sh),camL.y+rand(-sh,sh),camL.z*KC+rand(-sh,sh));
   camera.lookAt(lerp(P.x,px+sy*cp*30*HK,nearK)*KC,lerp(ty+.4,ty-sp*30,nearK),lerp(P.z,pz+cy*cp*30*HK,nearK)*KC);
   spdK=lerp(spdK,P.veh?clamp(Math.abs(P.veh.speed)/P.veh.T.max,0,1):0,Math.min(1,dt*3));   // 빨리 달릴수록 화면이 넓어진다
-  const fv=baseFov*(1-.2*aimK)+spdK*spdK*11;if(Math.abs(camera.fov-fv)>.01){camera.fov=fv;camera.updateProjectionMatrix();}
+  const fv=baseFov*(1-.2*aimK)+spdK*spdK*11+(P.veh?0:(P.runK||0)*4.5);if(Math.abs(camera.fov-fv)>.01){camera.fov=fv;camera.updateProjectionMatrix();}
   sunAt(P.x,P.z);
 }
 
@@ -2298,7 +2329,7 @@ function endMission(win,silent){
   for(const v of m.v)if(villains.includes(v)&&!v.dead){burst(v.x,1.2,v.z,'#F4F1EA',10,5);removeVillain(v);}
   for(const v of villains.slice())if(v.mission&&!v.dead)removeVillain(v);
   for(const o of m.objs)scene.remove(o);
-  clearGoal(m);carry(null);if(m.d.car){const c=m.d.car;c.keep=false;c.tmp=true;if(!win&&P.veh!==c){const k=vehicles.indexOf(c);if(k>=0)vehicles.splice(k,1);scrapVeh(c.g);}}   // 실패한 판의 트럭은 바로 치운다(다시 하면 새 트럭이 나온다)if(m.d.vic){freeChar(m.d.vic.ch);m.d.vic=null;}
+  clearGoal(m);carry(null);if(m.d.car){const c=m.d.car;c.keep=false;c.tmp=true;if(!win&&P.veh!==c){const k=vehicles.indexOf(c);if(k>=0)vehicles.splice(k,1);scrapVeh(c.g);}}if(m.d.vic){freeChar(m.d.vic.ch);m.d.vic=null;}   // 실패한 판의 트럭은 바로 치운다(다시 하면 새 트럭이 나온다)
   $('#obj').hidden=true;$('#bossbar').hidden=true;S.briefCd=2;S.armed=false;S.spawnT=10;
   if(win){
     const rk=m.re?'B':rankOf(m.i,m.el),got=m.def.reward+Math.round(m.def.reward*(rk==='S'?.5:rk==='A'?.2:0));   // 중간부터 다시 한 판은 등급을 매기지 않는다
@@ -2717,7 +2748,7 @@ function simStep(dt){
 let qLv=0,qSlow=0;
 function lowerQ(){
   qLv++;renderer.setPixelRatio(Math.min(devicePixelRatio,[1.5,1.25,1,.85][Math.min(qLv,3)]));resize();
-  if(qLv===2){sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}FOGN=180;FOGF=640;if(!S.room){scene.fog.near=FOGN;scene.fog.far=FOGF;}camera.far=960;camera.updateProjectionMatrix();}
+  if(qLv===2){sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}FOGN=50;FOGF=400;if(!S.room){scene.fog.near=FOGN;scene.fog.far=FOGF;}camera.far=960;camera.updateProjectionMatrix();}
 }
 const dayGoal=()=>S.mission?DAYS[S.mission.i]:DAYS[clamp(save.mission|0,0,4)];
 if(LAMPS.length){   // 해 질 녘 가로등 아래 바닥에 번지는 불빛
