@@ -603,7 +603,7 @@ const mats=new Map();
 const mat=c=>{let m=mats.get(c);if(!m){m=new THREE.MeshLambertMaterial({color:c});mats.set(c,m);}return m;};
 const GEO={box:new THREE.BoxGeometry(1,1,1),plane:new THREE.PlaneGeometry(1,1),
   cyl:new THREE.CylinderGeometry(1,1,1,14),sph:new THREE.SphereGeometry(1,12,8),ico:new THREE.IcosahedronGeometry(1,0),
-  ring:new THREE.RingGeometry(.93,1,56),cone:new THREE.ConeGeometry(1,1,10),
+  ring:new THREE.RingGeometry(.93,1,56),torus:new THREE.TorusGeometry(1,.1,6,28),cone:new THREE.ConeGeometry(1,1,10),
   hair:new THREE.SphereGeometry(1,12,6,0,Math.PI*2,0,Math.PI*.56),circ:new THREE.CircleGeometry(1,20),coat:new THREE.CylinderGeometry(.2,.31,.6,12)};
 const LAMP=new THREE.MeshBasicMaterial({color:0xFFF1C8}),TAIL=new THREE.MeshBasicMaterial({color:0xB3261E});
 const capCache={},capGeo=(r,len)=>capCache[r+'_'+len]||(capCache[r+'_'+len]=new THREE.CapsuleGeometry(r,len,3,8));
@@ -1283,6 +1283,15 @@ const _hw1=new THREE.Vector3(),_hw2=new THREE.Vector3();
 function boneHold(k,bone,x,y,z,sc){   // 뼈에 달리지만 축은 몸 기준으로 선 받침. 소품은 여기에 미터 단위로 놓는다
   const h=new THREE.Group(),qi=k.wq(bone).invert();h.quaternion.copy(qi);h.position.set(x,y,z).applyQuaternion(qi);h.scale.setScalar(1/sc);bone.add(h);return h;
 }
+function specs(hd,gx,gy,gz,sun){   // 안경·선글라스: 둥근 3D 테와 알. 알마다 바깥쪽을 뒤로 돌려 얼굴 곡선을 따른다
+  const fc=sun?'#141518':'#2B2B30',rw=sun?.031:.021,rh=sun?.0205:.0155;
+  for(const sx of[-1,1]){const e=new THREE.Group();e.position.set(sx*gx,gy,gz);e.rotation.y=sx*.16;hd.add(e);
+    const r=part(GEO.torus,fc,0,0,0,e,rw,rh,.022,false);r.castShadow=false;
+    if(sun){part(GEO.circ,'#0E1114',0,-.001,0,e,rw*.96,rh*.96,1,false);part(GEO.circ,'#56606A',-sx*.007,.007,.0008,e,rw*.34,rh*.16,1,false);part(GEO.box,fc,0,rh*.82,.001,e,rw*2.05,.0075,.007,false);}   // 짙은 알 + 위쪽에 비친 하늘 한 줄
+    part(GEO.box,fc,sx*(rw+.002),.004,-.006,e,.006,.005,.008,false);   // 테 바깥 이음새
+    hd.updateMatrixWorld(true);for(const c of e.children.slice())hd.attach(c);hd.remove(e);   // 한 덩어리로 굽히게(bake) 머리 받침 바로 아래로 옮긴다
+    const t=part(GEO.box,fc,sx*(gx+rw+.004),gy+.004,gz-.05,hd,.0035,.0045,.092,false);t.rotation.y=-sx*.08;}   // 귀로 가는 다리
+  part(GEO.box,fc,0,gy+rh*.45,gz+.002,hd,Math.max(.01,gx*2-rw*1.9),.0035,.004,false);}   // 코 위 다리
 function skinChar(ch){
   const o=ch.o,M=MODELS[o.model];if(!M||ch.sk)return;
   const m=SkeletonUtils.clone(M.scene),k=skBuild(m);if(!k)return;
@@ -1296,13 +1305,9 @@ function skinChar(ch){
   if(k.head&&(o.mask||o.helmet||o.hat||o.cap||o.fmask||o.glasses||o.shades)){const hd=boneHold(k,k.head,0,.05,-.02,sc);
     if(o.cap){part(GEO.hair,o.cap,0,.035,-.012,hd,.118,.142,.134);part(GEO.box,o.cap,0,.058,.15,hd,.15,.014,.12);}   // 야구 모자: 머리 덮개 + 챙
     if(o.fmask)part(GEO.box,'#EDEDED',0,-.052,.128,hd,.1,.062,.03,false);   // 마스크
-    if(o.glasses){let gx=.034,gy=.012,gz=.139;const E=m.getObjectByName('Eyes');
-      if(E&&E.geometry){E.geometry.computeBoundingBox();const b=E.geometry.boundingBox,hp=k.head.getWorldPosition(new THREE.Vector3());gx=b.max.x-.0125;gy=(b.min.y+b.max.y)/2-hp.y-.05;gz=b.max.z-hp.z+.02+.014;}
-      for(const sx of[-1,1]){for(const sy of[-1,1])part(GEO.box,'#1E1E22',sx*gx,gy+sy*.014,gz,hd,.046,.005,.006,false);for(const e of[-1,1])part(GEO.box,'#1E1E22',sx*gx+e*.0215,gy,gz,hd,.005,.03,.006,false);}part(GEO.box,'#1E1E22',0,gy+.006,gz,hd,Math.max(.012,gx*2-.046),.005,.006,false);}   // 안경: 알은 비우고 테만 (가까이서 보면 검은 띠처럼 보였다)
-    if(o.shades){let gx=.034,gy=.012,gz=.139;const E=m.getObjectByName('Eyes');
-      if(E&&E.geometry){E.geometry.computeBoundingBox();const b=E.geometry.boundingBox,hp=k.head.getWorldPosition(new THREE.Vector3());gx=b.max.x-.0125;gy=(b.min.y+b.max.y)/2-hp.y-.05;gz=b.max.z-hp.z+.02+.014;}
-      for(const sx of[-1,1]){part(GEO.box,'#0A0B0E',sx*gx,gy-.002,gz,hd,.05,.032,.006,false);part(GEO.box,'#16171B',sx*gx,gy+.016,gz+.002,hd,.054,.007,.008,false);part(GEO.box,'#16171B',sx*(gx+.028),gy+.01,gz-.045,hd,.005,.006,.09,false);}
-      part(GEO.box,'#16171B',0,gy+.012,gz,hd,Math.max(.012,gx*2-.05),.006,.007,false);}   // 선글라스: 검은 알 두 개 + 굵은 윗테 + 다리
+    if(o.glasses||o.shades){let gx=.034,gy=.012,gz=.139;const E=m.getObjectByName('Eyes');
+      if(E&&E.geometry){E.geometry.computeBoundingBox();const b=E.geometry.boundingBox,hp=k.head.getWorldPosition(new THREE.Vector3());gx=b.max.x-.0125;gy=(b.min.y+b.max.y)/2-hp.y-.05;gz=b.max.z-hp.z+.02+.011;}
+      specs(hd,gx,gy,gz,!!o.shades);}
     if(o.mask){lpart(ellLoft('hood',[[-.17,.001],[-.16,.1,.1],[-.07,.138,.14,-.012],[.04,.15,.152,-.018],[.12,.122,.132,-.022],[.165,.05,.06,-.022],[.172,.001]]),o.hood||o.shirt,hd);
       const f=new THREE.Mesh(GEO.circ,faceMat('mask'));f.scale.set(.104,.118,.104);f.position.set(0,-.004,.138);hd.add(f);}
     if(o.helmet)part(GEO.hair,typeof o.helmet==='string'?o.helmet:'#7C8288',0,.03,-.01,hd,.162,.176,.17);
@@ -1363,9 +1368,9 @@ function sitChar(ch,fx=SIT_KNEE){if(ch.sk){poseSk(ch,0,0,0,true,0,fx);return;}co
 
 // ───────── 게임 상태 ─────────
 const S={mode:'title',t:0,dt:.016,shake:0,hitStop:0,combo:0,comboT:0,demerit:0,demCalm:0,demCd:0,enfT:0,mission:null,lookT:-9,spawnT:0,briefCd:0,briefI:-1,armed:true,chT:0,slowT:0,downT:0,camZ:0,hornT:0,tidyT:0};
-// 고를 수 있는 주인공 셋. spd 걷기·달리기 빠르기, pow 주먹·붙잡기 힘, def 받는 아픔 (1이 강 선생)
+// 고를 수 있는 주인공 셋. spd 걷기·달리기 빠르기, pow 주먹·붙잡기 힘, def 받는 아픔 (1이 김 선생. 대사 속 화자 키는 예전대로 «강 선생»이고 보여 줄 때 HN·HNM이 바꾼다)
 const HEROES={
-  kang:{model:'teacher',name:'강 선생',call:'강 선생',role:'체육 선생님',tr:'고르게 잘함',spd:1,pow:1,def:1,bye:'다들 수고했다. 내일 체육 시간에 보자.',end:'한결이는 다음 날 체육 시간에 제일 먼저 운동장에 나왔습니다.',
+  kang:{model:'teacher',name:'김 선생',call:'김 선생',role:'체육 선생님',tr:'고르게 잘함',spd:1,pow:1,def:1,bye:'다들 수고했다. 내일 체육 시간에 보자.',end:'한결이는 다음 날 체육 시간에 제일 먼저 운동장에 나왔습니다.',
     o:{shirt:'#F2F0EA',pants:'#22304F',hair:'#17130F',whistle:true,shades:true,shoe:'#F2F0EA'}},   // 흰 반팔 티·남색 반바지·빨간 호루라기 (형님 캐릭터 옷)
   prin:{model:'hero_prin',name:'한 교장',call:'교장 선생님',role:'교장 선생님',tr:'느리지만 힘세고 잘 버팀',spd:.9,pow:1.3,def:.75,bye:'다들 수고 많았습니다. 내일 아침 조회 때 봅시다.',end:'한결이는 다음 날 아침 조회 때 맨 앞줄에 섰습니다.',
     o:{shirt:'#1C2440',pants:'#1C2440',hair:'#B9B9B9'}},
@@ -3182,7 +3187,7 @@ $('#titleHint').textContent=TOUCH?'가로 화면으로 합니다. 조작은 «�
 {const im=new Image();im.onload=()=>{$('#title').style.backgroundImage='url(img/title5.jpg?v=1)';};im.src='img/title5.jpg?v=1';}
 {const more=['h_vice.js?v=1','char2.js?v=1','h_loud.js?v=1','h_nutri.js?v=1','h_baek.js?v=1'],next=()=>{const f=more.shift();if(!f)return;const sc=document.createElement('script');sc.src=f;
   sc.onload=()=>{loadModels(window.CHARX||{});window.CHARX=null;setTimeout(next,400);};sc.onerror=()=>setTimeout(next,400);document.body.appendChild(sc);};setTimeout(next,1500);}   // 추가 사람 모델은 첫 화면이 뜬 뒤에 받는다
-{const boxes=[$('#pick'),$('#pzPick')],draw=()=>{const h0=Object.keys(HEROES).map(k=>{const h=HEROES[k];return '<button class="pk" role="radio" data-k="'+k+'" aria-checked="'+(h===HERO)+'"><img src="img/pick-'+k+'.jpg?v=2" alt=""><div><b>'+h.name+'</b><span>'+h.role+' · '+h.tr+'</span></div></button>';}).join('');for(const b of boxes)b.innerHTML=h0;};
+{const boxes=[$('#pick'),$('#pzPick')],draw=()=>{const h0=Object.keys(HEROES).map(k=>{const h=HEROES[k];return '<button class="pk" role="radio" data-k="'+k+'" aria-checked="'+(h===HERO)+'"><img src="img/pick-'+k+'.jpg?v=3" alt=""><div><b>'+h.name+'</b><span>'+h.role+' · '+h.tr+'</span></div></button>';}).join('');for(const b of boxes)b.innerHTML=h0;};
   window.drawPick=draw;draw();for(const box of boxes)box.onclick=e=>{const b=e.target.closest('.pk');if(!b||HEROES[b.dataset.k]===HERO)return;
     if(box.id==='pzPick'&&(S.mission||P.veh||P.carry)){toast(S.mission?'임무 중에는 바꿀 수 없습니다. 임무를 마친 뒤에 바꾸세요.':P.veh?'탈것에서 내린 뒤에 바꾸세요.':'붙잡은 학생을 내려놓은 뒤에 바꾸세요.');return;}
     setHero(b.dataset.k);draw();sfx.step&&sfx.step();if(box.id==='pzPick')toast(HERO.name+'으로 바꿨습니다.');};}   // 선생님 고르기: 첫 화면과 멈춤 메뉴
