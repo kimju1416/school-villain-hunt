@@ -110,6 +110,13 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
 #combo small{display:block;font-size:12px;font-weight:600}
 #toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(20,20,20,.9);color:#fff;font-size:14px;padding:9px 16px;border-radius:10px;opacity:0;transition:opacity .2s;white-space:nowrap}
 #toast.on{opacity:1}
+#clue{position:absolute;z-index:4;left:18px;top:50%;width:min(300px,32vw);padding:7px 7px 10px;background:#F4F1EA;color:#1C1D20;border-radius:3px;box-shadow:0 10px 26px rgba(0,0,0,.45);opacity:0;transform:translate(-115%,-50%) rotate(-2.5deg);transition:transform .5s cubic-bezier(.2,.9,.3,1.12),opacity .3s}
+#clue.on{opacity:1;transform:translate(0,-50%) rotate(-2.5deg)}
+#clue img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:2px;background:#2A2C30}
+#clue small{display:block;margin:8px 2px 3px;font-size:11px;font-weight:800;letter-spacing:.14em;color:#8A6A1E}
+#clue p{margin:0 2px;font-size:14px;font-weight:700;line-height:1.4;word-break:keep-all}
+.keys img{display:block;width:96px;aspect-ratio:3/2;object-fit:cover;border-radius:4px;margin-top:5px;cursor:zoom-in;transition:width .25s}
+.keys img.big{width:min(100%,420px);cursor:zoom-out}
 #vig{position:absolute;inset:0;box-shadow:inset 0 0 140px 40px rgba(192,57,43,.75);opacity:0;transition:opacity .25s}
 .dn{position:absolute;color:#fff;font-weight:800;font-size:18px;text-shadow:0 1px 0 #000,0 0 4px rgba(0,0,0,.7);transform:translate(-50%,-50%);white-space:nowrap}
 .dn.c{color:#F2C230}.dn.b{color:#ffb4a8}
@@ -149,6 +156,9 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
 .touch #next{font-size:13px;padding:8px 12px;white-space:normal;text-align:center}
 .touch #radio{padding:6px 11px;font-size:13px;line-height:1.38}
 .touch #toast{white-space:normal;text-align:center;font-size:13px;padding:6px 12px}
+.touch #clue{top:136px;width:min(340px,42vw);display:grid;grid-template-columns:136px 1fr;grid-template-rows:auto auto;align-content:center;gap:0 10px;padding:5px 10px 5px 5px;transform:translateX(-115%) rotate(-1.5deg)}
+.touch #clue.on{transform:translateX(0) rotate(-1.5deg)}
+.touch #clue img{grid-row:1/3}.touch #clue small{margin:0 0 3px;font-size:10px;align-self:end}.touch #clue p{font-size:12px;align-self:start}   /* 폰 가로: 왼쪽 위 지도와 왼쪽 아래 조이스틱 사이 띠에 가로로 눕힌다 */
 .touch #spd{left:50%;bottom:calc(6px + var(--sb));transform:translateX(-50%);text-align:center;pointer-events:auto}
 .touch #spd b{font-size:24px}.touch #spd span{margin-top:2px}
 .touch #station{left:50%;bottom:calc(54px + var(--sb));transform:translateX(-50%);font-size:12px;padding:5px 10px}
@@ -278,6 +288,7 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
     <div id="demRow">민원<div id="dem"><i></i><i></i><i></i><i></i><i></i></div></div>
     <span id="whTx">호루라기 E</span>
   </div>
+  <div id="clue" aria-live="polite"><img alt=""><small>수첩에 적음 · 알아낸 것</small><p></p></div>
   <div id="tc">
     <div class="panel" id="obj" hidden><div id="objName"></div><div id="objText"></div><div id="objNext"></div><div id="objTime"></div></div>
     <div id="bossbar" hidden><span id="bossName">백 선배</span><div class="g"><i id="bossf"></i></div></div>
@@ -754,7 +765,7 @@ building(100,30,8,6,3.5,{door:false,base:'#B5AC9B',tex:false});                 
 // 담장과 정문
 const WALL='#CFC5B2';
 { // 붉은 벽돌 담: 아래 받침돌, 위 갓돌, 몇 걸음마다 기둥, 그 위로 초록 철 난간
-  const SEG=[[0,-89.5,240,1],[-64,89.5,112,1],[64,89.5,112,1],[-119.5,0,180,0],[119.5,0,180,0]];
+  const SEG=[[-12.8,-89.5,214.4,1],[112.8,-89.5,14.4,1],[-64,89.5,112,1],[64,89.5,112,1],[-119.5,0,180,0],[119.5,0,180,0]];
   const rail=canvasTex(128,64,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#2F4F46';g.fillRect(0,4,w,5);g.fillRect(0,h-8,w,5);for(let x=6;x<w;x+=16)g.fillRect(x,4,4,h-7);g.fillStyle='#3C6157';for(let x=6;x<w;x+=16)g.fillRect(x,4,1.5,h-7);});
   rail.wrapS=THREE.RepeatWrapping;
   const railM=new THREE.MeshLambertMaterial({map:rail,transparent:true,alphaTest:.4,side:THREE.DoubleSide});
@@ -765,13 +776,15 @@ const WALL='#CFC5B2';
     addBox(ax?len:1.12,.32,ax?1.12:len,'#A99E8A',cx,.16,cz);addBox(ax?len+.2:1.3,.14,ax?1.3:len+.2,'#BDB3A0',cx,2.47,cz);
     const rg=new THREE.PlaneGeometry(1,1),uv=rg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*vl/1.1);
     const r=new THREE.Mesh(rg,railM);r.scale.set(len,.9,1);r.position.set(cx,2.99,cz);if(!ax)r.rotation.y=PI/2;scene.add(r);
-    for(let t=-len/2;t<=len/2+.01;t+=8*IK){if(cx===-64&&t>len/2-1||cx===64&&t<-len/2+1)continue;pil.push(ax?[cx+t,cz,1]:[cx,cz+t,0]);}
+    for(let t=-len/2;t<=len/2+.01;t+=8*IK){if(cx===-64&&t>len/2-1||cx===64&&t<-len/2+1||cx===-12.8&&t>len/2-1||cx===112.8&&t<-len/2+1)continue;pil.push(ax?[cx+t,cz,1]:[cx,cz+t,0]);}
   }
   const pm=new THREE.InstancedMesh(GEO.box,mat('#B8AD98'),pil.length),o=new THREE.Object3D();
   pil.forEach((p,i)=>{o.position.set(p[0],1.38,p[1]);o.scale.set(p[2]?.62*IK:1.3,2.76,p[2]?1.3:.62*IK);o.updateMatrix();pm.setMatrixAt(i,o.matrix);});pm.castShadow=pm.receiveShadow=true;scene.add(pm);
 }
-solid(-121,121,-90.5,-88.5);solid(-121,-6.9,88.6,91);solid(6.9,121,88.6,91);solid(-121,-118.5,-91,91);solid(118.5,121,-91,91);
+solid(-121,94.4,-90.5,-88.5);solid(105.6,121,-90.5,-88.5);solid(-121,-6.9,88.6,91);solid(6.9,121,88.6,91);solid(-121,-118.5,-91,91);solid(118.5,121,-91,91);
 addBox(1.4,3.6,1.4,'#B9AE98',-7.6,1.8,89.5);addBox(1.4,3.6,1.4,'#B9AE98',7.6,1.8,89.5);
+addBox(1.4,3.6,1.4,'#B9AE98',93.7,1.8,-89.5);addBox(1.4,3.6,1.4,'#B9AE98',106.3,1.8,-89.5);   // 체육관 뒤 후문 기둥
+for(let x=107.6;x<=117.2;x+=.8)addBox(.14,2,.14,'#2F4F46',x,1,-88.1);addBox(10,.14,.14,'#2F4F46',112.4,2,-88.1);addBox(10,.14,.14,'#2F4F46',112.4,.4,-88.1);   // 후문도 옆으로 밀어 열어 둔다
 // 정문은 옆으로 밀어 열어 둔다 (학교 밖으로 나갈 수 있다)
 for(let x=9;x<=21.8;x+=.8)addBox(.14,2,.14,'#2F4F46',x,1,88.1);addBox(13.4,.14,.14,'#2F4F46',15.4,2,88.1);addBox(13.4,.14,.14,'#2F4F46',15.4,.4,88.1);
 // 나무
@@ -903,6 +916,7 @@ if(TEXS.bill1){   // 길모퉁이 광고판
   for(let z=-92;z<=88;z+=8){flat(130.42,130.58,z,z+3,WH,2);flat(-130.58,-130.42,z,z+3,WH,2);}
   for(const s of[-1,1]){
     for(let z=92.6;z<106.8;z+=1.15)flat(-3.3,3.3,s>0?z:-z-.6,s>0?z+.6:-z,WH,2);          // 정문 앞·뒷길 횡단보도
+    if(s<0)for(let z=92.6;z<106.8;z+=1.15)flat(96.7,103.3,-z-.6,-z,WH,2);          // 후문 앞 횡단보도
     for(let z=135.6;z<161;z+=1.15)flat(-3.3,3.3,s>0?z:-z-.6,s>0?z+.6:-z,WH,2);
     flat(s>0?5.2:-5.6,s>0?5.6:-5.2,s>0?92:-107,s>0?107:-92,WH,2);
     flat(-140,140,s*107.3-.07,s*107.3+.07,WH,2);flat(s*139.3-.07,s*139.3+.07,-97,97,WH,2);
@@ -1615,8 +1629,8 @@ function leaveVehicle(quiet){
 }
 
 // ───────── 길 그물: 레이더 길 안내선과 순찰 카트가 같이 쓴다 ─────────
-const NODE=[[-62,-42],[58,-42],[58,66],[-62,66],[0,66],[0,99.5],[-62,24],[-92,24],[-130.5,99.5],[130.5,99.5],[130.5,-99.5],[-130.5,-99.5],[0,-99.5],[0,148],[0,-148],[176,106],[176,-106],[-176,106],[-176,-106],[176,148],[-176,148],[-176,-148],[176,-148],[0,86]];
-const EDGE=[[0,1],[1,2],[2,4],[4,3],[3,6],[6,0],[6,7],[4,23],[23,5],[5,8],[5,9],[9,10],[10,12],[12,11],[11,8],[5,13],[12,14],[9,15],[10,16],[8,17],[11,18],[15,19],[19,13],[13,20],[20,17],[17,18],[18,21],[21,14],[14,22],[22,16],[16,15]];
+const NODE=[[-62,-42],[58,-42],[58,66],[-62,66],[0,66],[0,99.5],[-62,24],[-92,24],[-130.5,99.5],[130.5,99.5],[130.5,-99.5],[-130.5,-99.5],[0,-99.5],[0,148],[0,-148],[176,106],[176,-106],[-176,106],[-176,-106],[176,148],[-176,148],[-176,-148],[176,-148],[0,86],[100,-80],[100,-99.5],[64,-80]];
+const EDGE=[[0,1],[1,2],[2,4],[4,3],[3,6],[6,0],[6,7],[4,23],[23,5],[5,8],[5,9],[9,10],[10,25],[25,12],[24,25],[24,26],[26,1],[12,11],[11,8],[5,13],[12,14],[9,15],[10,16],[8,17],[11,18],[15,19],[19,13],[13,20],[20,17],[17,18],[18,21],[21,14],[14,22],[22,16],[16,15]];
 const ADJ=NODE.map(()=>[]);for(const[a,b]of EDGE){const d=hyp(NODE[a][0]-NODE[b][0],NODE[a][1]-NODE[b][1]);ADJ[a].push([b,d]);ADJ[b].push([a,d]);}
 const inSchool=(x,z)=>Math.abs(x)<119.5&&Math.abs(z)<89.5,NIN=NODE.map(n=>inSchool(n[0],n[1])),offRoad=d=>d<12?d*1.2:d*3.5-27.6;   // 길 밖으로 가로지르는 구간은 길수록 크게 친다
 // 길 위에서 가까운 점들 (담장 안쪽·바깥쪽을 가려서, 가까운 순서로)
@@ -1742,7 +1756,7 @@ function zoneName(){
   const x=P.x,z=P.z;
   if(inSchool(x,z)){
     if(Math.abs(x)<50&&z>-5&&z<55)return'운동장';if(z<-38&&x>-70&&x<62)return'본관 앞';if(x<-72&&z>0&&z<50)return'교직원 주차장';
-    if(x>62&&z<-20)return'체육관 앞';if(x>70&&z>0&&z<20)return'농구장';if(x>74&&z>40&&z<60)return'텃밭';if(Math.abs(x)<20&&z>62)return'정문';return'새봄중학교';}
+    if(x>84&&z<-72)return'후문';if(x>62&&z<-20)return'체육관 앞';if(x>70&&z>0&&z<20)return'농구장';if(x>74&&z>40&&z<60)return'텃밭';if(Math.abs(x)<20&&z>62)return'정문';return'새봄중학교';}
   if(Math.abs(x)<166&&Math.abs(z)<134)return z>91?'정문 앞 상가 거리':z<-91?'뒷길 상가 거리':x>0?'동쪽 상가 거리':'서쪽 상가 거리';
   return'아파트 큰길';
 }
@@ -2233,9 +2247,17 @@ function say(x,z,text,dur=1.7,y=2.1,key){   // key가 같으면 앞 말풍선을
 function cheerNear(x,z){let c=0;if(!S.room)for(const k of FOOT.kids)if(hyp(k.x-x,k.z-z)<30)k.cheer=1.3;for(const s of students){if(s.down>0||hyp(s.x-x,s.z-z)>20)continue;s.cheer=1.3;if(c++<1&&S.t>(S.cheerT||0)){S.cheerT=S.t+1.6;say(s.x,s.z,pick(['와!','선생님 최고!','나이스!']),1.4,2);}}}
 const CHAT=['선생님 안녕하세요!','피구 한 판 해요!','오늘 급식 뭐예요?','숙제 내일까지 맞죠?','일진 형들 무서워요.','선생님이 있어서 든든해요.','오늘은 그냥 집에 가고 싶어요.'],
   HINT=['체육관 뒤에서 담배 냄새가 나요... 교감 선생님이 구령대 앞에서 찾으세요.','2학년 3반 뒷자리에서 애들이 돈 걸고 놀아요.','급식실에서 일진 형들이 간식 받는 애들 돈을 뺏어요.','급식 트럭에 이상한 상자를 싣던데요!','정문에 그 선배가 와 있어요...'];
-const CIVCHAT=['학교가 오늘 왜 이렇게 시끄러워요?','요즘 학교 앞에서 애들한테 담배 파는 사람이 있대요.','급식 트럭이 저쪽으로 엄청 빨리 갔어요.','선생님, 수고 많으십니다.','검은 후드 입은 애들이 상가 쪽으로 뛰어가던데요.','운전 조심하세요, 선생님.'];
-function talkTo(st){st.talkT=2.6;const hint=!S.mission&&save.mission<MISSIONS.length&&Math.random()<.65;
-  say(st.x,st.z,st.line?st.line():st.seat?'쉿, 자습 중이에요.':st.civ?pick(CIVCHAT):hint?HINT[save.mission]:pick(CHAT),2.8,st.seat?1.7:2);sfx.step();}
+const CIVCHAT=['요즘 후문 밖에서 애들한테 담배 파는 사람이 있대요.','학교가 오늘 왜 이렇게 시끄러워요?','급식 트럭이 저쪽으로 엄청 빨리 갔어요.','선생님, 수고 많으십니다.','검은 후드 입은 애들이 상가 쪽으로 뛰어가던데요.','운전 조심하세요, 선생님.'];
+// 소문: 임무를 하나 마칠 때마다 학생·동네 사람이 선생님이 한 일을 말한다. 방금 마친 일을 더 자주 말한다
+const RUMOR=[['후문에서 담배 팔던 형, 선생님한테 혼났대요!','체육관 뒤에 이제 아무도 안 가요.','한결이가 먼저 말했대요. 걔 용감하다.'],
+  ['3반 판 깨졌대요. 빚도 없던 일이 됐대요.','폰에 깔린 도박 앱 다 지웠어요. 진짜로요.','판돈 짱이 킥보드 타고 도망가다 잡혔대요!'],
+  ['서윤이 오늘 처음 웃는 거 봤어요.','급식실 일진들 다 상담실 갔대요.','이제 간식 시간에 돈 안 뺏겨요.'],
+  ['급식 트럭에서 담배 상자가 나왔대요!','경찰차 왔었어요. 영화 같았어요.','트럭을 들이받아서 세웠다던데, 진짜예요?'],
+  ['백 선배 경찰에 잡혀갔대요!','선생님, 내일도 학교 오시죠?','이제 후문으로 다녀도 안 무서워요.']],
+  CIVRUM=[['후문 골목 그 청년, 이제 안 보이더라고요.'],['애들 폰 도박이 그렇게 무섭대요. 고생하셨어요.'],['급식비 뺏던 애들 붙잡으셨다면서요?'],['급식 트럭 일, 동네에 소문 다 났어요.'],['선생님 덕에 동네가 조용해졌어요.']];
+function rumor(a){const n=Math.min(save.mission,a.length);if(!n||Math.random()<.45)return null;return pick(a[Math.random()<.7?n-1:Math.floor(Math.random()*n)]);}
+function talkTo(st){st.talkT=2.6;const hint=!S.mission&&save.mission<MISSIONS.length&&Math.random()<.55;
+  say(st.x,st.z,st.line?st.line():st.seat?'쉿, 자습 중이에요.':st.civ?(rumor(CIVRUM)||pick(save.mission?CIVCHAT.slice(1):CIVCHAT)):hint?HINT[save.mission]:(rumor(RUMOR)||pick(CHAT)),2.8,st.seat?1.7:2);sfx.step();}
 // 운동장 축구: 남색·빨강 체육복 셋씩 두 편이 공을 쫓는다. 공에 가장 가까운 아이가 몰고 가 상대 골대로 차고, 나머지는 자리를 지키며 따라간다
 // 주인공이 공에 닿으면 차 주고, 차로 지나가면 아이들이 비켜선다
 const FOOT={x:0,z:25,y:.22,vx:0,vz:0,vy:0,kids:[],goalT:0,pk:0};
@@ -2566,7 +2588,7 @@ const DOORG=k=>[ROOMS[k].door[0],ROOMS[k].door[1]+(k==='cafe'?1.6:2.2)];
 const leftOf=m=>m.v.reduce((n,v)=>n+(v.dead?0:1),0);
 const keyTx=t=>TOUCH?t.replace(/F로 붙잡으세요/g,'큰 단추(붙잡기)로 붙잡으세요').replace(/Q로 피하세요/g,'«피하기» 단추로 피하세요').replace(/점프로 넘으세요/g,'«점프» 단추로 넘으세요'):t;   // 폰에서는 키 이름 대신 단추 이름
 // 임무마다 밟는 차례를 짧게 적은 것. 왼쪽 위 «할 일»과 큰 지도에 나온다 (ph와 개수가 같아야 한다)
-const STEPS=[['체육관 뒤로 가기','담배 피우던 학생 붙잡기','정문 밖 버스 정류장으로 가기','담배 파는 형 혼내 주기'],['도박판 학생 붙잡기','달아나는 판돈 짱 따라잡기'],['급식실로 달려가기','일진 무리 붙잡기','피해 학생을 보건실에 데려다주기'],['트럭을 들이받아 세우기','트럭을 몰아 급식실 앞에 세우기'],['백 선배 혼내 주기','장부를 주워 교무실에 가져다 놓기']];
+const STEPS=[['체육관 뒤로 가기','담배 피우던 학생 붙잡기','후문 밖 골목으로 가기','담배 파는 형 혼내 주기'],['도박판 학생 붙잡기','달아나는 판돈 짱 따라잡기'],['급식실로 달려가기','일진 무리 붙잡기','피해 학생을 보건실에 데려다주기'],['트럭을 들이받아 세우기','트럭을 몰아 급식실 앞에 세우기'],['백 선배 혼내 주기','장부를 주워 교무실에 가져다 놓기']];
 function todoHtml(){   // [제목, 목록] 지금 임무의 차례. 임무가 없으면 다음 임무로 가는 길부터
   const m=S.mission;
   if(m)return['임무 '+(m.i+1)+' · '+m.def.name,STEPS[m.i].map((t,j)=>'<li class="'+(j<m.ph?'done':j===m.ph?'cur':'')+'">'+t+'</li>').join('')];
@@ -2575,8 +2597,8 @@ function todoHtml(){   // [제목, 목록] 지금 임무의 차례. 임무가 �
 }
 const MISSIONS=[
   {name:'체육관 뒤 담배 연기',at:'오후 3:20',loc:[0,-7],img:'g3-smoke',reward:130,
-    tx:'체육관 뒤에서 연기가 올라옵니다. 학생들이 숨어서 담배를 피우고 있고, 누군가 학교 앞에서 학생에게 담배를 팔고 있습니다.',
-    goal:'체육관 뒤 학생들을 붙잡고, 버스 정류장에서 담배 파는 어른을 혼내 주세요.',
+    tx:'체육관 뒤에서 연기가 올라옵니다. 학생들이 숨어서 담배를 피우고 있고, 누군가 후문 밖에서 학생에게 담배를 팔고 있습니다.',
+    goal:'체육관 뒤 학생들을 붙잡고, 후문 건너편 골목에서 담배 파는 어른을 혼내 주세요.',
     ph:[
       {enter(m){setGoal(m,88,-66,'체육관 뒤로 가세요',5,'체육관 뒤');},tick(m){return atGoal(m)?'next':null;}},
       {ck:1,at:[78,-65],time:120,late:'담배 피우던 학생들을 놓쳤습니다',
@@ -2587,11 +2609,11 @@ const MISSIONS=[
         tick(m,dt){const n=leftOf(m),r=m.v.find(v=>!v.dead&&v.run);m.text='담배 피우던 학생을 붙잡으세요 · 남은 '+n+'명';m.blip=r?[r.x,r.z]:null;
           if(n&&Math.random()<dt*4)burst(100+rand(-3,3),1.5,-70+rand(-3,3),'#B9BEC4',1,1);if(n)return null;m.pt+=dt;return m.pt>1.2?'next':null;}},
       {ck:1,at:[96,-66],
-        enter(m){setGoal(m,52,105.4,'정문 밖 버스 정류장으로 가세요',5,'버스 정류장');radio('2학년 한결','버스 정류장에 있는 형한테 샀어요... 한 갑에 만 원씩요.',3.2);radio('강 선생','말해 줘서 고맙다. 너는 상담실에 가 있어.',2.8);radio('오 교감','학생한테 담배를 파는 어른이 있었군요. 정류장까지는 멉니다. 옆에 세워 둔 킥보드를 타고 가세요.');},
+        enter(m){setGoal(m,100,-106.5,'후문 밖 골목으로 가세요',5,'후문 밖 골목');radio('2학년 한결','후문 건너편 형한테 샀어요... 한 갑에 만 원씩요.',3.2);radio('강 선생','말해 줘서 고맙다. 너는 상담실에 가 있어.',2.8);radio('오 교감','학생한테 담배를 파는 어른이 있었군요. 후문으로 나가면 바로 길 건너입니다.');},
         tick(m){return atGoal(m)?'next':null;}},
-      {ck:1,at:[46,104],
-        enter(m,re){const b=spawnVillain('chef',63,110.2,{mission:true,alert:true,sum:0,pi:0,cd:1.4,fled:2,pats:['fan','dash','ring'],yaw:-PI/2});m.v.push(b);m.d.boss=b;$('#bossbar').hidden=false;$('#bossName').textContent=b.T.name;
-          if(re)say(b.x,b.z,'뭐야, 선생이 여기까지 왜 와?',2,b.T.h+.4,'boss');else bossCard(b,'버스 정류장의 판매책','뭐야, 선생이 여기까지 왜 와?');},
+      {ck:1,at:[100,-97],
+        enter(m,re){const b=spawnVillain('chef',101.5,-112.4,{mission:true,alert:true,sum:0,pi:0,cd:1.4,fled:2,pats:['fan','dash','ring'],yaw:-PI/2});m.v.push(b);m.d.boss=b;$('#bossbar').hidden=false;$('#bossName').textContent=b.T.name;
+          if(re)say(b.x,b.z,'뭐야, 선생이 여기까지 왜 와?',2,b.T.h+.4,'boss');else bossCard(b,'후문 골목의 판매책','뭐야, 선생이 여기까지 왜 와?');},
         tick:(m,dt)=>fightTick(m,dt,'담배 파는 형을 혼내 주세요')?'win':null}]},
   {name:'교실 뒤 도박판',at:'오후 3:30',loc:[-8,-50.3],img:'g3-gamble',reward:140,
     tx:'방과후 자습 시간, 2학년 3반 뒷자리에서 판이 벌어졌습니다. 카드와 폰으로 돈을 걸고, 잃은 학생은 빚을 집니다.',
@@ -2661,12 +2683,12 @@ const MISSIONS=[
 // 대사: go는 임무를 받을 때, start는 방 안 구간이 열릴 때, mid는 우두머리 체력이 절반일 때, win은 임무를 마쳤을 때
 // 임무마다 배후에 한 걸음씩 다가간다: 담배 파는 어른 → 판을 깔아 준 선배 → 뜯긴 급식비 → 트럭의 증거 → 장부
 const TALK=[
-  {mid:['담배 파는 형','애들이 사 달라는데 어쩌라고!'],win:[['담배 파는 형','알았어, 안 팔게! 나도 백 선배가 시켜서 한 거야.'],['모르는 번호 · 전화','정류장 애를 건드렸더라, 선생. 적당히 해.',3.6],['강 선생','학교 앞 장사는 끝났다. 너도 곧 본다.',3],['오 교감','2학년 3반 뒷자리에서 판이 섰답니다. 교실 앞에서 봅시다.']]},
+  {mid:['담배 파는 형','애들이 사 달라는데 어쩌라고!'],win:[['담배 파는 형','알았어, 안 팔게! 나도 백 선배가 시켜서 한 거야.'],['모르는 번호 · 전화','후문 애를 건드렸더라, 선생. 적당히 해.',3.6],['강 선생','후문 장사는 끝났다. 너도 곧 본다.',3],['오 교감','2학년 3반 뒷자리에서 판이 섰답니다. 교실 앞에서 봅시다.']]},
   {start:['오 교감','자습 중입니다. 뒤에서 조용히 걸어가 한 명씩 붙잡으세요.'],mid:null,win:[['판돈 짱','폰에 깔린 판은 백 선배가 깔아 준 거예요. 저도 빚졌어요...'],['강 선생','그 빚은 없던 일이다. 상담실로 가자.',3],['백 선배 · 전화','그 판, 내 거야. 애들 빚은 선생이 갚아 주나?',3.6],['오 교감','급식실에서 후배들 돈을 뺏는 무리가 있답니다.',3.4]]},
-  {start:['영양 선생님','저기예요! 저 덩치가 앞장서요.'],mid:null,win:[['오 교감','뺏은 돈은 전부 백 선배에게 올라갔답니다. 피해 학생은 상담을 시작했습니다.'],['오 교감','급식 트럭에 누가 상자를 싣고 있답니다. 교직원 주차장으로 가세요!']]},
+  {start:['영양 선생님','저기예요! 저 덩치가 앞장서요.'],mid:null,win:[['1학년 서윤','선생님... 내일은 급식 먹을 수 있겠죠?',3],['강 선생','내일부터 매일 먹는다. 내가 본다.',2.8],['오 교감','뺏은 돈은 전부 백 선배에게 올라갔답니다. 서윤이는 상담을 시작했습니다.'],['오 교감','급식 트럭에 누가 상자를 싣고 있답니다. 교직원 주차장으로 가세요!']]},
   {go:['영양 선생님','트럭이 정문 밖으로 나가요! 주차장 차를 타고 쫓아가세요.'],mid:['트럭 몰던 형','더 밟아! 선생이 따라붙는다!'],win:[['오 교감','짐칸에 담배 상자와 돈 봉투가 가득합니다. 경찰에 넘기겠습니다.'],['백 선배 · 전화','트럭까지 뺏어? 좋아, 정문에서 보자. 장부는 내가 들고 있다.',3.8],['오 교감','백 선배가 정문에 나타났습니다. 하교 종까지 5분입니다!']]},
   {mid:null,win:[['오 교감','장부가 들어왔습니다. 경찰이 백 선배를 데려갔고, 학생들은 상담과 봉사로 풀겠습니다.'],['강 선생','@bye',3]]}];
-const CLUE=['담배는 버스 정류장의 어른이 팔았고, 시킨 사람은 백 선배다','폰 도박판은 백 선배가 깔아 줬고 학생들은 빚을 졌다','뺏긴 급식비는 전부 백 선배에게 올라갔다','트럭 짐칸에서 담배 상자와 돈 봉투가 나왔다','장부가 증거로 넘어가 백 선배는 경찰에 넘겨졌다'];
+const CLUE=['담배는 후문 골목의 어른이 팔았고, 시킨 사람은 백 선배다','폰 도박판은 백 선배가 깔아 줬고 학생들은 빚을 졌다','뺏긴 급식비는 전부 백 선배에게 올라갔다','트럭 짐칸에서 담배 상자와 돈 봉투가 나왔다','장부가 증거로 넘어가 백 선배는 경찰에 넘겨졌다'];
 const PAR=[150,90,110,150,150],rankOf=(i,t)=>t<=PAR[i]?'S':t<=PAR[i]*1.6?'A':'B',clockTx=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 // 무전 자막: 짧은 대사를 차례로 띄운다
 const radioQ=[];let radioT=0;
@@ -2680,7 +2702,7 @@ function talkTick(rdt){
   const nx=$('#next'),on=S.nextT>0&&S.mode==='play';if(nx.hidden===on){nx.hidden=!on;if(on)nx.textContent=(TOUCH?'눌러서 ':'Enter · ')+(S.nextRe?(S.nextPh?'중간부터 다시 도전':'다시 도전'):'바로 시작')+' · '+MISSIONS[S.nextI].name;}
 }
 // 임무를 연다. ph를 주면 그 구간(중간 저장한 곳)부터 다시 한다
-function beginMission(i,warp,ph=0,quiet){
+function beginMission(i,warp,ph=0,quiet){hideClue();
   const def=MISSIONS[i],p=def.ph[ph],scn=!ph&&!quiet&&!S.room&&i===save.mission&&S.scn!==i,go=()=>{
     if(warp&&!p.room&&!scn){const l=ph?p.at:def.loc;Object.assign(P,{x:l[0],z:l[1]+(ph?0:3),y:0,vy:0,kx:0,kz:0});collide(P,.5);camYaw=PI;}
     S.armed=false;S.briefCd=1;startMission(i,ph);};
@@ -2727,7 +2749,7 @@ function endMission(win,silent){
       got=m.def.reward+Math.round(m.def.reward*(rk==='S'?.5:rk==='A'?.2:0));   // 중간부터 다시 한 판은 등급을 매기지 않는다
     save.best=save.best||[];if(!m.re&&(!save.best[m.i]||m.el<save.best[m.i]))save.best[m.i]=Math.round(m.el*10)/10;
     save.coins+=got;if(save.mission===m.i)save.mission=m.i+1;P.hp=Math.min(100,P.hp+40);S.demerit=0;clearEnforcers();   // 임무를 마치면 민원도 씻긴다
-    showPass(m.def.name,rk,(m.re?'이어서 완수':clockTx(m.el))+(m.dem?' · 민원 '+m.dem+'건':''),got,[[clockTx(PAR[m.i])+' 안에 끝내기',!m.re&&m.el<=PAR[m.i]],['민원 없이',!m.dem],['다시 하기 없이',!m.re]]);sfx.win();setTimeout(()=>toast('수첩에 적음 · '+CLUE[m.i]),3900);
+    showPass(m.def.name,rk,(m.re?'이어서 완수':clockTx(m.el))+(m.dem?' · 민원 '+m.dem+'건':''),got,[[clockTx(PAR[m.i])+' 안에 끝내기',!m.re&&m.el<=PAR[m.i]],['민원 없이',!m.dem],['다시 하기 없이',!m.re]]);sfx.win();clueLater(m.i,3900);
     radioQ.length=0;for(const q of TALK[m.i].win)radio(...q);if(m.i<MISSIONS.length-1){S.nextT=30;S.nextI=m.i+1;S.nextRe=false;S.nextPh=0;}
     if(m.i===MISSIONS.length-1&&!save.cleared&&!S.endDue){S.endDue=true;setTimeout(showEnding,4000);}
   }else{
@@ -2782,7 +2804,7 @@ function closeBrief(go){
 // 처음 하는 임무는 임무를 주는 사람과 얼굴을 맞대고 두세 줄 주고받은 뒤에 열린다. 그동안 세상은 멈춰 있고, 누르면 다음 말로 넘어간다
 // g: 임무 주는 사람 [이름, 차림, x, z] (평소에도 기둥 옆에 서 있다) · p: 주인공이 설 자리 · x: 그 장면에만 나오는 사람 [이름, 차림, x, z, 보는 쪽, 키] · main: 주인공이 마주 보는 사람 · side: 카메라가 서는 쪽
 const SCN=[
-  {g:['오 교감','vice',2.7,-7],p:[.3,-7],side:1,L:[['오 교감','강 선생, 체육관 뒤에서 또 연기가 올라옵니다.'],['강 선생','애들은 제가 데려오겠습니다. 담배를 대 준 어른은 따로 찾지요.']]},
+  {g:['오 교감','vice',2.7,-7],p:[.3,-7],side:1,L:[['오 교감','강 선생, 체육관 뒤에서 또 연기가 올라옵니다.'],['오 교감','후문 밖에서 애들한테 담배를 판다는 말도 돕니다.'],['강 선생','애들은 제가 데려오겠습니다. 파는 어른은 따로 찾지요.']]},
   {g:['오 교감','vice',-5.4,-49.4],p:[-7.8,-49.4],side:1,L:[['오 교감','방과후 자습 중인 2학년 3반 뒷자리에 판이 섰답니다.'],['강 선생','조용히 들어가겠습니다. 공부하는 애들은 방해 안 받게요.']]},
   {g:['영양 선생님','nutri',-47.4,-12],p:[-49.8,-12],side:1,L:[['영양 선생님','선생님! 간식 받으러 온 애들 돈을 일진들이 뺏어요!'],['강 선생','무리부터 붙잡고 맞은 애를 챙기겠습니다.']]},
   {g:['영양 선생님','nutri',-67.4,36],p:[-69.8,36],side:-1,x:[['트럭 몰던 형','lookout',-58.2,14.2,.8,1.1]],truck:[-62,10,0],L:[['영양 선생님','급식 트럭 열쇠가 없어졌어요. 저기, 누가 상자를 싣고 있어요!'],['트럭 몰던 형','다 실었다. 선배한테 4시 전에 갖다준다.'],['강 선생','증거가 통째로 나가는군요. 차 좀 빌리겠습니다.']]},
@@ -2874,9 +2896,15 @@ function updateIntro(dt){
   if(camera.fov!==baseFov){camera.fov=baseFov;camera.updateProjectionMatrix();}
   sunAt(x,z);
 }
+// 임무를 마치면 알아낸 것을 그림 한 장과 함께 왼쪽에 잠깐 붙인다 (마지막 임무는 결말 그림이 대신한다)
+const CLUEIMG=['s4-c1','s4-c2','s4-c3','s4-c4'],clueSrc=i=>'img/'+CLUEIMG[i]+'.jpg?v=1';let clueT=0;
+function clueLater(i,ms){if(!CLUEIMG[i]){setTimeout(()=>toast('수첩에 적음 · '+CLUE[i]),ms);return;}const im=new Image();im.src=clueSrc(i);
+  clearTimeout(clueT);clueT=setTimeout(()=>{const el=$('#clue');el.querySelector('img').src=im.src;el.querySelector('p').textContent=CLUE[i];el.classList.add('on');clueT=setTimeout(hideClue,7600);},ms);}
+function hideClue(){clearTimeout(clueT);$('#clue').classList.remove('on');}
+$('#notes').addEventListener('click',e=>{if(e.target.tagName==='IMG')e.target.classList.toggle('big');});   // 수첩 그림은 누르면 커진다
 // 수첩: 임무마다 최고 기록과 알아낸 단서
 function notesHtml(clue){let h='';for(let i=0;i<MISSIONS.length;i++){const done=i<save.mission,b=save.best&&save.best[i];
-  h+='<b>'+(i+1)+'. '+(done||i===save.mission?MISSIONS[i].name:'아직 모름')+'</b><span>'+(done?(b?clockTx(b)+' · '+rankOf(i,b):'완수')+(clue?' · '+CLUE[i]:''):i===save.mission?'진행할 차례':'')+'</span>';}return h;}
+  h+='<b>'+(i+1)+'. '+(done||i===save.mission?MISSIONS[i].name:'아직 모름')+'</b><span>'+(done?(b?clockTx(b)+' · '+rankOf(i,b):'완수')+(clue?' · '+CLUE[i]+(CLUEIMG[i]?'<img src="'+clueSrc(i)+'" alt="" loading="lazy">':''):''):i===save.mission?'진행할 차례':'')+'</span>';}return h;}
 function showEnding(){
   if(S.mode!=='play'){setTimeout(showEnding,800);return;}
   S.endDue=false;save.cleared=true;persist();   // 결말 창이 실제로 뜰 때 «다 깸»을 적는다
@@ -2992,7 +3020,7 @@ function label(id,x,y,z,html){
 }
 const H={hp:-1,st:-1,coin:-1,dem:-1,ammo:-1,wh:'',prompt:'',text:'',time:'',combo:-1};let hudN=0;
 const mt=d=>Math.round(d*(S.room?1:WK));   // 화면에 적는 거리(m). 바깥은 줄인 비율만큼 가깝다
-const BMP=[[0,25,'운동장'],[-4,-66,'본관'],[90,-47,'체육관'],[-92,25,'주차장'],[0,82,'정문'],[-40,-53,'매점'],[88,10,'농구장'],[52,101,'버스 정류장']];
+const BMP=[[0,25,'운동장'],[-4,-66,'본관'],[90,-47,'체육관'],[-92,25,'주차장'],[0,82,'정문'],[-40,-53,'매점'],[88,10,'농구장'],[52,101,'버스 정류장'],[100,-82,'후문']];
 function openMap(){if(S.mode!=='play')return;pause();if(S.mode!=='pause')return;$('#pause').hidden=true;$('#bigmap').hidden=false;drawBig();}
 function drawBig(){   // 학교 전체 지도: 지금 갈 곳(노란 표시), 가는 길(주황 선), 내 자리(흰 화살표)
   const c=$('#bmc');c.width=mapBase.width;c.height=mapBase.height;const g=c.getContext('2d'),m=S.mission,F='"Pretendard Variable",Pretendard,sans-serif';g.drawImage(mapBase,0,0);g.lineJoin=g.lineCap='round';g.textAlign='center';g.textBaseline='middle';
