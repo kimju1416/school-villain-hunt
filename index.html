@@ -538,8 +538,8 @@ const scene=new THREE.Scene();
 let FOGN=TOUCH?60:75,FOGF=TOUCH?520:620;scene.fog=new THREE.Fog(0xAECBEA,FOGN,FOGF);
 const camera=new THREE.PerspectiveCamera(60,1,0.6,1500);renderer.setClearColor(0x16181C);
 let baseFov=56,aimK=0,aimHeld=false;
-let composer=null;
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);if(composer)composer.setSize(w,h);camera.aspect=w/h;baseFov=w<h?72:56;camera.fov=baseFov*(1-.2*aimK);camera.updateProjectionMatrix();}
+let composer=null,cuComp=null;
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);if(composer)composer.setSize(w,h);if(cuComp){cuComp.setPixelRatio(renderer.getPixelRatio());cuComp.setSize(w,h);}camera.aspect=w/h;baseFov=w<h?72:56;camera.fov=baseFov*(1-.2*aimK);camera.updateProjectionMatrix();}
 addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,250));if(window.visualViewport)visualViewport.addEventListener('resize',resize);resize();
 
 // 한낮 하늘: 대기 산란 하늘 + 흘러가는 구름. 둘 다 카메라를 따라다닌다
@@ -613,6 +613,12 @@ if(FXOK){
   const ov=ao.overrideVisibility.bind(ao);ao.overrideVisibility=function(){ov();for(const o of noAO)o.visible=false;};
   composer.addPass(ao);composer.addPass(new OutputPass());
 }
+// 확대 장면(대화·등장 카드): 폰도 이때만 계단 지우기(MSAA 4)로 그려 머리카락·안경 테두리·얼굴 윤곽이 깨지지 않게 한다
+const CU_OK=TOUCH&&renderer.capabilities.isWebGL2;
+function getCu(){if(!cuComp&&CU_OK){cuComp=new EffectComposer(renderer,new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:4}));cuComp.setPixelRatio(renderer.getPixelRatio());cuComp.setSize(innerWidth,innerHeight);cuComp.addPass(new RenderPass(scene,camera));cuComp.addPass(new OutputPass());}return cuComp;}
+// 얼굴 보조 조명: 확대 장면에서만 카메라 위 비스듬히 따뜻한 빛을 비춰 눈에 반짝임이 들고 얼굴 그늘이 부드러워진다 (평소엔 세기 0)
+const FACE=new THREE.PointLight(0xFFE4CF,0,4.5,2);FACE.userData.fix=true;scene.add(FACE);const _fd=new THREE.Vector3();
+function faceLight(k=1){camera.getWorldDirection(_fd);const rx=_fd.z,rz=-_fd.x,rl=Math.hypot(rx,rz)||1;FACE.position.set(camera.position.x-rx/rl*.6+_fd.x*.2,camera.position.y+.42,camera.position.z-rz/rl*.6+_fd.z*.2);FACE.intensity=1.9*k;}
 
 // ───────── 재질·도형 모음 ─────────
 const mats=new Map();
@@ -1100,6 +1106,21 @@ function faceMat(kind){
   });
   return faceCache[kind]=new THREE.MeshLambertMaterial({map:t,transparent:true});
 }
+// 호루라기: 둥근 통 옆으로 네모난 부는 곳이 나오고 위에 소리 구멍, 뒤에 고리. ax 'x'면 부는 곳이 옆(목에 건 것), 'z'면 앞(입에 문 것)
+const WH_RED=new THREE.MeshStandardMaterial({color:0xD8231D,roughness:.32,metalness:0}),WH_DARK=new THREE.MeshStandardMaterial({color:0x3A0907,roughness:.6}),WH_CORD=new THREE.MeshStandardMaterial({color:0xC41E1A,roughness:.8});
+function whistleMesh(par,k,ax){const g=new THREE.Group();g.scale.setScalar(k);if(ax==='z')g.rotation.y=-PI/2;par.add(g);
+  const b=new THREE.Mesh(GEO.cyl,WH_RED);b.rotation.x=PI/2;b.scale.set(.025,.034,.025);g.add(b);
+  const m=new THREE.Mesh(GEO.box,WH_RED);m.position.set(.036,.012,0);m.scale.set(.046,.02,.028);g.add(m);
+  const t=new THREE.Mesh(GEO.box,WH_DARK);t.position.set(.03,.0225,0);t.scale.set(.012,.002,.02);g.add(t);
+  const e=new THREE.Mesh(GEO.box,WH_DARK);e.position.set(.059,.012,0);e.scale.set(.002,.012,.018);g.add(e);
+  const r=new THREE.Mesh(GEO.torus,WH_RED);r.position.set(-.03,.012,0);r.scale.setScalar(.009);g.add(r);return g;}
+GEO.capD=new THREE.SphereGeometry(1,28,12,0,Math.PI*2,0,Math.PI*.5);   // 주연 모자 덮개: 반구(밑면이 이마 선)
+GEO.capB=new THREE.CylinderGeometry(1,1,1,24,1,false,-Math.PI*.42,Math.PI*.84);   // 주연 모자 챙: 앞쪽 반달
+GEO.maskC=new THREE.CylinderGeometry(1,.8,1,24,1,true,-1.3,2.6);   // 마스크: 앞쪽만 둘러싼 휜 판(아래가 조금 좁다)
+const MASK_M=new THREE.MeshStandardMaterial({color:'#ECEDEF',roughness:.9,side:THREE.DoubleSide});
+function heroHead(m,k,sc){const H=m.getObjectByName('Hair'),E=m.getObjectByName('Eyes');if(!H||!E||!H.geometry||!E.geometry)return null;   // 머리카락·눈 크기를 머리 받침(hd) 좌표로
+  const hp=k.head.getWorldPosition(new THREE.Vector3()),o=new THREE.Vector3(hp.x,hp.y+.05,hp.z-.02);H.geometry.computeBoundingBox();E.geometry.computeBoundingBox();
+  const hb=H.geometry.boundingBox.clone(),eb=E.geometry.boundingBox;hb.min.sub(o).multiplyScalar(sc);hb.max.sub(o).multiplyScalar(sc);return{hair:hb,ey:((eb.min.y+eb.max.y)/2-o.y)*sc,ez:(eb.max.z-o.z)*sc};}   // 받침은 1/sc로 줄어 있어 sc를 곱한다
 function part(geo,col,x,y,z,par,sx=1,sy=1,sz=1,shadow=true){const m=new THREE.Mesh(geo,mat(col));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=shadow;par.add(m);return m;}
 // 몸을 캡슐 대신 단면을 이어 붙인 매끈한 덩어리로 빚는다 (어깨·가슴·허리·종아리 굵기가 실제 비율)
 const loftCache={};
@@ -1287,8 +1308,8 @@ const LOOK={
       return dress(t,pick(SLK),{dye:Math.random()<.45?pick([[7,4.6,2.2],[5.5,3,1.6],[10,8,4]]):0,shoe:pick(['#C8472F','#F2F0EA','#17181C'])});},
   tank:()=>dress(['puffer',['#22252B','#111317','#8A8F96','#8E2B2B']],SLK[2],{wide:1.22,shoe:'#C8472F',model:'npc_m'}),
   loud:()=>dress(['open',[WHT,'#C9A23A','#C9CDD2',SKN,'#17181C']],SLK[1],{dye:[11,8.5,4],shoe:'#C8472F',model:'npc_m',hero:'hero_loud'}),
-  dealer:()=>dress(['aloha',['#1E5A63','#E8C24A','#D9583F',SKN,'#D9B23A']],JNS[1],{cap:'#C8372D',shoe:'#2A2A2E',model:'npc_m',adult:1}),
-  lookout:()=>dress(['puffer',['#4A4E3A','#2F3225','#8A8F96','#17181C']],JNS[0],{cap:'#D9D4C8',fmask:1,shoe:'#F2F0EA',model:'npc_m',adult:1}),
+  dealer:()=>dress(['aloha',['#1E5A63','#E8C24A','#D9583F',SKN,'#D9B23A']],JNS[1],{cap:'#C8372D',shoe:'#2A2A2E',model:'npc_m',adult:1,hero:'hero_thug'}),
+  lookout:()=>dress(['puffer',['#4A4E3A','#2F3225','#8A8F96','#17181C']],JNS[0],{cap:'#D9D4C8',fmask:1,shoe:'#F2F0EA',model:'npc_m',adult:1,hero:'hero_thug'}),
   boss:()=>dress(['suit',['#141518','#F4F1EA','#2A2C31','#8E2B2B']],SLK[2],{shoe:'#17181C',model:'npc_m',adult:1,hero:'hero_baek',angry:.45}),
   vice:()=>dress(['blazer',['#5F6670',WHT,'#2B3648','#474D55','#C9C9C9']],SLK[2],{band:true,shoe:'#1E1E22',glasses:1,model:'npc_m',adult:1,hero:'hero_vice'}),
   victim:()=>dress(['shirt',[WHT,'#1F2A44','#C9CDD2',SKN,'#DAD6CC']],SLK[1],{pack:'#2B3648'}),
@@ -1312,6 +1333,15 @@ function specs(hd,gx,gy,gz,sun){   // 안경·선글라스: 둥근 3D 테와 알
     hd.updateMatrixWorld(true);for(const c of e.children.slice())hd.attach(c);hd.remove(e);   // 한 덩어리로 굽히게(bake) 머리 받침 바로 아래로 옮긴다
     const t=part(GEO.box,fc,sx*(gx+rw+.004),gy+.004,gz-.05,hd,.0035,.0045,.092,false);t.rotation.y=-sx*.08;}   // 귀로 가는 다리
   part(GEO.box,fc,0,gy+rh*.45,gz+.002,hd,Math.max(.01,gx*2-rw*1.9),.0035,.004,false);}   // 코 위 다리
+// 얼굴 재질: 주연급 피부는 빛이 살 속에서 번지는 듯한 붉은 결(sheen)과 잔 모공 결을 얹고 번들거림을 줄인다. 눈은 젖은 듯 반짝이게, 이는 덜 하얗게
+const HERO_M=/^(hero_|teacher)/,skinC={},eyeC={},teethC={},hairC={};
+const SKN_N=(()=>{const n=128,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),im=g.createImageData(n,n),h=new Float32Array(n*n);for(let i=0;i<n*n;i++)h[i]=Math.random();
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x,dx=h[y*n+(x+1)%n]-h[y*n+(x+n-1)%n],dy=h[((y+1)%n)*n+x]-h[((y+n-1)%n)*n+x],l=Math.hypot(dx,dy,2);im.data[i*4]=(-dx/l*.5+.5)*255;im.data[i*4+1]=(-dy/l*.5+.5)*255;im.data[i*4+2]=(2/l*.5+.5)*255;im.data[i*4+3]=255;}
+  g.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(26,26);return t;})();
+function skinPhys(m){return skinC[m.uuid]||(skinC[m.uuid]=new THREE.MeshPhysicalMaterial({name:'Skin',map:m.map,color:m.color.clone(),roughness:.64,metalness:0,sheen:.55,sheenColor:new THREE.Color('#C9634F'),sheenRoughness:.5,normalMap:SKN_N,normalScale:new THREE.Vector2(.1,.1),envMapIntensity:.55}));}
+function eyeMat(m){return eyeC[m.uuid]||(eyeC[m.uuid]=Object.assign(m.clone(),{roughness:.05,envMapIntensity:1.8}));}
+function hairMat(m){return hairC[m.uuid]||(hairC[m.uuid]=Object.assign(m.clone(),{color:m.color.clone().multiplyScalar(1.7),roughness:.48}));}   // 새까만 덩어리로 보이던 머리: 조금 밝혀 머리결이 보이고 빛이 돌게
+function teethMat(m){return teethC[m.uuid]||(teethC[m.uuid]=Object.assign(m.clone(),{color:m.color.clone().multiplyScalar(.74),roughness:.5}));}
 function skinChar(ch){
   const o=ch.o,M=MODELS[o.model];if(!M||ch.sk)return;
   const m=SkeletonUtils.clone(M.scene),k=skBuild(m);if(!k)return;
@@ -1321,10 +1351,15 @@ function skinChar(ch){
     const n=q.material.name;
     if(o.model!=='teacher'){if(n==='Top')q.material=(o.fit&&fitMat(o.model,'Top',o.fit,o.fitP))||tint(q.material,o.shirt||'#D9D4C8');else if(n==='Bottom')q.material=(o.leg&&fitMat(o.model,'Bottom',o.leg,o.legP))||tint(q.material,o.pants||'#2B3648');else if(n==='Shoes'&&o.shoe)q.material=tint(q.material,o.shoe);
       else if(n==='Hair'&&o.dye){const key=q.material.uuid+o.dye.join();q.material=tintCache[key]||(tintCache[key]=Object.assign(q.material.clone(),{color:new THREE.Color().setRGB(o.dye[0],o.dye[1],o.dye[2])}));}}   // 염색 머리: 어두운 머리 그림에 1보다 큰 색을 곱해 밝힌다
+    if(n==='Skin'&&HERO_M.test(o.model))q.material=skinPhys(q.material);else if(n==='Eyes')q.material=eyeMat(q.material);else if(n==='Teeth')q.material=teethMat(q.material);else if(n==='Hair'&&HERO_M.test(o.model)&&!o.dye)q.material=hairMat(q.material);
     if(o.mask&&(n==='Hair'||n==='Brows'))q.visible=false;});
   if(k.head&&(o.mask||o.helmet||o.hat||o.cap||o.fmask||o.glasses||o.shades)){const hd=boneHold(k,k.head,0,.05,-.02,sc);
-    if(o.cap){part(GEO.hair,o.cap,0,.035,-.012,hd,.118,.142,.134);part(GEO.box,o.cap,0,.058,.15,hd,.15,.014,.12);}   // 야구 모자: 머리 덮개 + 챙
-    if(o.fmask)part(GEO.box,'#EDEDED',0,-.052,.128,hd,.1,.062,.03,false);   // 마스크
+    const HB=HERO_M.test(o.model)&&o.model!=='teacher'&&(o.cap||o.fmask)?heroHead(m,k,sc):null;   // 주연급 얼굴은 머리·눈 크기를 재서 모자·마스크를 맞춘다
+    if(o.cap){if(HB){const b=HB.hair,rx=(b.max.x-b.min.x)/2*1.1,rz=(b.max.z-b.min.z)/2*1.12,cz=(b.min.z+b.max.z)/2+.012,top=b.max.y+.012,low=HB.ey+.042,ry=top-low;   // 머리카락·이마가 뚫고 나오지 않게 머리보다 넉넉히
+        part(GEO.capD,o.cap,0,low,cz,hd,rx,ry,rz);part(GEO.capB,o.cap,0,low+.003,cz+rz*.74,hd,rx*.86,.012,rz*.9).rotation.x=.12;}   // 머리에 꼭 맞는 둥근 모자 + 앞으로 내민 챙
+      else{part(GEO.hair,o.cap,0,.035,-.012,hd,.118,.142,.134);part(GEO.box,o.cap,0,.058,.15,hd,.15,.014,.12);}}   // 야구 모자: 머리 덮개 + 챙
+    if(o.fmask){if(HB){const f=new THREE.Mesh(GEO.maskC,MASK_M);f.scale.set(.074,.088,.068);f.position.set(0,HB.ey-.066,HB.ez+.03-.068);hd.add(f);}   // 코부터 턱까지 얼굴을 감싸는 휜 마스크
+      else part(GEO.box,'#EDEDED',0,-.052,.128,hd,.1,.062,.03,false);}   // 마스크
     if(o.glasses||o.shades){let gx=.034,gy=.012,gz=.139;const E=m.getObjectByName('Eyes');
       if(E&&E.geometry){E.geometry.computeBoundingBox();const b=E.geometry.boundingBox,hp=k.head.getWorldPosition(new THREE.Vector3());gx=b.max.x-.0125;gy=(b.min.y+b.max.y)/2-hp.y-.05;gz=b.max.z-hp.z+.02+.011;}
       specs(hd,gx,gy,gz,!!o.shades);}
@@ -1338,8 +1373,8 @@ function skinChar(ch){
     if(o.pack){const c=boneHold(k,k.chest,0,.09,-.185,sc);part(GEO.box,o.pack,0,0,0,c,.29,.37,.13);part(GEO.box,'#1E1E22',0,-.06,-.075,c,.21,.15,.03,false);part(GEO.box,'#1E1E22',0,.2,.02,c,.1,.03,.03,false);bake(c);}   // 책가방 (한 덩어리로 합쳐 그리는 횟수를 줄인다)
     if(o.bell){const c=boneHold(k,k.chest,0,.15,-.16,sc);part(GEO.cone,'#D9A520',0,0,0,c,.17,.3,.17);part(GEO.sph,'#B8860B',0,-.17,0,c,.05,.05,.05,false);}
     if(o.whistle){const c=boneHold(k,k.chest,0,.15,.205,sc);ch.whG=c;   // 티 겉면 앞에 (티가 몸보다 3cm 떠 있다). 뒤에서 보는 게임 화면에서도 보이게 크게
-      part(GEO.box,'#E3241F',.012,-.012,0,c,.078,.046,.052,false);part(GEO.box,'#E3241F',.066,-.004,0,c,.04,.024,.03,false);part(GEO.box,'#B01A16',.012,.018,0,c,.014,.016,.014,false);   // 호루라기 몸통·부는 곳·고리
-      for(const sx of[-1,1]){const r=part(GEO.box,'#E3241F',.012+sx*.038,.125,-.04,c,.012,.21,.012,false);r.rotation.set(-.4,0,-sx*.34);}}}   // 빨간 끈: 호루라기에서 목 양옆으로
+      whistleMesh(c,1.25,'x');   // 둥근 몸통 + 부는 곳 + 고리 (가까이 잡혀도 상자로 안 보이게)
+      for(const sx of[-1,1]){const r=new THREE.Mesh(GEO.cyl,WH_CORD);r.position.set(-.035+sx*.03,.125,-.04);r.scale.set(.0055,.21,.0055);r.rotation.set(-.4,0,-sx*.3);c.add(r);}}}   // 빨간 끈: 호루라기에서 목 양옆으로
   if(o.band){const b=part(GEO.cyl,'#C0392B',0,.14,0,k.arL,.064,.07,.064,false);b.castShadow=false;}
   m.scale.set(sc*wx,sc*(W>1?1.07:1),sc*wx);m.position.y=-M.y0*sc;ch.m=m;ch.y0=m.position.y;
   for(const c of ch.g.children.slice())ch.g.remove(c);ch.g.add(m);
@@ -1354,7 +1389,7 @@ function faceTick(dt,now){
   for(const c of chars){if(!c.face||!c.g.parent||!c.g.visible)continue;
     const F=c.fs||(c.fs={bt:rand(.5,4),b:0,talk:0,open:0,ph:Math.random()*9});
     F.bt-=dt;if(F.bt<0){F.bt=rand(2.2,5.5);F.b=.17;}let bl=0;if(F.b>0){F.b-=dt;bl=sin(clamp(1-F.b/.17,0,1)*PI);}
-    const tk=F.talk>0?(.07+.3*Math.abs(sin(now*10.5+F.ph))*(.55+.45*sin(now*3.7+F.ph))):0;F.talk=Math.max(0,F.talk-dt*5);F.open=lerp(F.open,tk,Math.min(1,dt*20));
+    const tk=F.talk>0?(.04+.16*Math.abs(sin(now*10.5+F.ph))*(.6+.4*sin(now*3.7+F.ph))):0;F.talk=Math.max(0,F.talk-dt*5);F.open=lerp(F.open,tk,Math.min(1,dt*20));   // 입은 조금만 벌린다 (크게 벌리면 아랫니가 드러나 일그러져 보였다)
     setFace(c,'blink',bl);setFace(c,'open',F.open);if(F.la)F.la=Math.max(0,F.la-dt*2);if(F.ls)F.ls=Math.max(0,F.ls-dt*2);
     setFace(c,'angry',Math.max(c.o.angry||0,F.angry||0,F.la||0));setFace(c,'smile',Math.max(F.talk>0?(c.o.smile||0)*.5:c.o.smile||0,F.ls||0));}
 }
@@ -1466,7 +1501,7 @@ function burst(x,y,z,color,n=8,sp=5){
 function updateParts(dt){
   for(let i=0;i<PN;i++){const p=parts[i];let s=0;
     if(p.life>0){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=14*dt;if(p.y<.06){p.y=.06;p.vy*=-.3;}s=p.s*Math.min(1,p.life*4);}
-    const k=p.z<-300?1:WK;_m.makeScale(s,s,s).setPosition(p.x*k,p.y,p.z*k);pmesh.setMatrixAt(i,_m);}   // 조각은 게임 좌표라 그릴 때 줄인 세상 자리로 옮긴다
+    _m.makeScale(s,s,s).setPosition(p.x,p.y,p.z);pmesh.setMatrixAt(i,_m);}   // 조각은 게임 좌표 그대로 두고, 그릴 때 pmesh 통째로 WK만큼 줄인다(frame)
   pmesh.instanceMatrix.needsUpdate=true;
   updateDust(dt);
   for(const f of FLS){if(f.life<=0){if(f.s.visible)f.s.visible=false;continue;}f.life-=dt;const t=1-f.life/f.max,k=f.z<-300?1:WK;
@@ -2476,7 +2511,7 @@ function updatePlayer(dt){
     if(!P.held){const k=P.ch.sk,h=boneHold(k,k.haR,-.07,-.08,.05,1/.96);P.held=part(GEO.sph,'#F2C230',0,0,0,h,.15,.15,.15);}
     const show=P.weapon<2&&!P.veh&&S.room!=='class'&&!(P.weapon===1&&save.ammo<=0)&&(P.thrT>=0?P.thrT<P.rel:aimK>.25);   // 공은 겨눌 때만 손에 든다
     if(P.held.visible!==show)P.held.visible=show;const hm=mat(P.weapon===1?'#3FA7D6':'#F2C230');if(P.held.material!==hm)P.held.material=hm;
-    const k=P.ch.sk;if(P.hwK!==k){P.hwK=k;if(P.hw&&P.hw.parent)P.hw.parent.remove(P.hw);const h=new THREE.Group();P.hw=h;part(GEO.box,'#E3241F',0,0,0,h,.07,.042,.046,false);part(GEO.box,'#E3241F',0,0,.045,h,.026,.022,.04,false);h.visible=false;}   // 부는 동안 손에 쥔 호루라기
+    const k=P.ch.sk;if(P.hwK!==k){P.hwK=k;if(P.hw&&P.hw.parent)P.hw.parent.remove(P.hw);const h=new THREE.Group();P.hw=h;whistleMesh(h,1.1,'z');h.visible=false;}   // 부는 동안 손에 쥔 호루라기
     const wb=P.whT>0&&!P.veh&&!!k.head;if(P.hw.visible!==wb)P.hw.visible=wb;
     if(wb){const h=P.hw,par=P.ch.g.parent;if(h.parent!==par)par.add(h);k.haR.getWorldPosition(_hw1);k.head.getWorldPosition(_hw2);   // 사람마다 손뼈 방향이 달라 뼈에 달지 않고, 손과 입 사이(입 쪽)에 매번 놓는다
       _hw2.y-=.09*(P.ch.s||1);_hw2.x+=sin(P.yaw)*.1;_hw2.z+=cos(P.yaw)*.1;_hw1.lerp(_hw2,.82);par.worldToLocal(_hw1);h.position.copy(_hw1);par.getWorldScale(_hw2);h.scale.set(1/_hw2.x,1/_hw2.y,1/_hw2.z);h.rotation.set(0,P.yaw,0);}if(P.ch.whG&&P.ch.whG.visible===wb)P.ch.whG.visible=!wb;}   // 강 선생은 목에 건 것을 들어 올린 셈이라 가슴 쪽은 잠깐 숨긴다
@@ -2911,7 +2946,7 @@ function updateTalk(q,dt){
   if(hyp(A.x-B.x,A.z-B.z)>7){const fx=sin(A.yaw),fz=cos(A.yaw),r=2.5-.3*e;camera.position.set(ax+fx*r+fz*.75,hA-.2,az+fz*r-fx*.75);camera.lookAt(ax,hA-.06,az);}   // 멀리 있는 사람은 혼자 잡는다
   else{const bx=B.x*WK,bz=B.z*WK,L=hyp(ax-bx,az-bz)||1,vx=(ax-bx)/L,vz=(az-bz)/L,r=.58-.1*e;   // 듣는 사람 어깨 너머로 말하는 사람 얼굴을 잡는다
     camera.position.set(bx-vx*r+q.px*.58,eyeY(B.ch)+.04,bz-vz*r+q.pz*.58);camera.lookAt(ax-q.px*.2,hA-.06,az-q.pz*.2);}
-  if(camera.fov!==27){camera.fov=27;camera.updateProjectionMatrix();}
+  if(camera.fov!==27){camera.fov=27;camera.updateProjectionMatrix();}faceLight();
   sunAt(P.x,P.z);
 }
 // 우두머리가 나타나면 잠깐 멈추고 얼굴과 이름을 비춘다
@@ -2925,12 +2960,15 @@ function updateCard(q){
   const v=q.card,kc=v.z<-300?1:WK,e=q.t/q.dur,k=e*(2-e),fx=sin(v.yaw),fz=cos(v.yaw),r=2.35-.55*k,s=v.ch.s||1;if(v.ch.fs){v.ch.fs.talk=1;v.ch.fs.angry=.6;}
   if(v.ch.L&&!v.sit)poseChar(v.ch,0,0,0,0,{st:1,aL:.25,eL:-1.5,sL:-.1,aR:1.3,eR:-.14+.05*sin(q.t*9),sR:.12,ln:.06,tw:-.2});   // 한 손으로 이쪽을 가리킨다
   camera.position.set(v.x*kc+fx*r+fz*.5,eyeY(v.ch)-.42,v.z*kc+fz*r-fx*.5);camera.lookAt(v.x*kc-fz*.25,eyeY(v.ch)-.12,v.z*kc+fx*.25);
-  if(camera.fov!==34){camera.fov=34;camera.updateProjectionMatrix();}
+  if(camera.fov!==34){camera.fov=34;camera.updateProjectionMatrix();}faceLight(1.1);
   sunAt(v.x,v.z);
 }
 // 임무 시작 연출: 위아래 검은 띠를 치고 카메라가 임무 현장을 한 바퀴 훑는다. 그동안 세상은 멈춰 있다
 const CINE=[[0,-9,17,6,0],[-8,-48,15,6,0],[-50,-12,16,6,0],[-62,10,15,6,-PI/2],[0,80,13,4.2,PI]];   // 중심 x·z, 거리, 높이, 시작 각
-let cine=null;
+let cine=null,cuNow=false,cuWas=false;
+const isCU=()=>S.mode==='intro'&&!!cine&&!!(cine.L||cine.card);   // 얼굴을 가까이 잡는 장면
+const a2cC={};function closeMats(on){if(TOUCH&&!CU_OK)return;   // 확대 장면에서는 머리카락 끝을 알파 덮개(MSAA)로 부드럽게 — 평소엔 그대로 둔다
+  for(const c of chars)c.g.traverse(q=>{if(!q.isMesh||!q.material)return;if(on&&q.material.name==='Hair'&&!q.userData.h0){const m=q.material;q.userData.h0=m;q.material=a2cC[m.uuid]||(a2cC[m.uuid]=Object.assign(m.clone(),{alphaToCoverage:true,alphaTest:.06}));}else if(!on&&q.userData.h0){q.material=q.userData.h0;q.userData.h0=null;}});}
 function startIntro(m,o){   // o를 주면 임무가 아닌 장면(여는 장면)
   cine={t:0,dur:o?o.dur:2.8,c:o?o.c:CINE[m.i],m,ly:o?o.ly:m.i===2?2:1.4,after:o&&o.after};S.mode='intro';fireHeld=aimHeld=false;for(const k in key)key[k]=false;joy.x=joy.y=0;closeWheel(false);
   $('#banner').classList.remove('on');$('#pass').classList.remove('on');for(const mk of markers)mk.visible=false;
@@ -3274,7 +3312,7 @@ $('#keys').innerHTML=(TOUCH?[['왼쪽 화면','끌어서 이동. 끝까지 밀�
   .map(r=>'<b>'+r[0]+'</b><span>'+r[1]+'</span>').join('');
 $('#titleHint').textContent=TOUCH?'가로 화면으로 합니다. 조작은 «조작법»에 있습니다.':'WASD 이동 · 마우스 시점 · 클릭 붙잡기·주먹 · 오른쪽 단추로 겨누고 클릭하면 던지기 · Q 피하기 · Tab 무기 · F 타기·차 빌리기·들어가기·말 걸기 · 차 안에서 R 라디오';
 {const im=new Image();im.onload=()=>{$('#title').style.backgroundImage='url(img/title5.jpg?v=1)';};im.src='img/title5.jpg?v=1';}
-{const more=['h_vice.js?v=1','char2.js?v=1','h_loud.js?v=1','h_nutri.js?v=1','h_baek.js?v=1'],next=()=>{const f=more.shift();if(!f)return;const sc=document.createElement('script');sc.src=f;
+{const more=['h_vice.js?v=1','char2.js?v=1','h_loud.js?v=1','h_nutri.js?v=1','h_baek.js?v=1','h_thug.js?v=1'],next=()=>{const f=more.shift();if(!f)return;const sc=document.createElement('script');sc.src=f;
   sc.onload=()=>{loadModels(window.CHARX||{});window.CHARX=null;setTimeout(next,400);};sc.onerror=()=>setTimeout(next,400);document.body.appendChild(sc);};setTimeout(next,1500);}   // 추가 사람 모델은 첫 화면이 뜬 뒤에 받는다
 {const boxes=[$('#pick'),$('#pzPick')],draw=()=>{const h0=Object.keys(HEROES).map(k=>{const h=HEROES[k];return '<button class="pk" role="radio" data-k="'+k+'" aria-checked="'+(h===HERO)+'"><img src="img/pick-'+k+'.jpg?v=3" alt=""><div><b>'+h.name+'</b><span>'+h.role+' · '+h.tr+'</span></div></button>';}).join('');for(const b of boxes)b.innerHTML=h0;};
   window.drawPick=draw;draw();for(const box of boxes)box.onclick=e=>{const b=e.target.closest('.pk');if(!b||HEROES[b.dataset.k]===HERO)return;
@@ -3343,15 +3381,16 @@ function frame(now){
           if(g.userData.lv!==lv){g.userData.lv=lv;for(const q of g.children)if(q.isMesh&&q.userData.cs!==undefined){q.castShadow=lv>0&&q.userData.cs;if(q.userData.fine)q.visible=lv>1;}}};
         for(const v of vehicles)vl(v);for(const c of traffic)vl(c);for(const c of chasers)vl(c);}}
     {const dg=dayGoal();if(dayK!==dg){const st=Math.min(rdt,.1)*.1,end=Math.abs(dg-dayK)<=st;applyDay(end?dg:dayK+Math.sign(dg-dayK)*st,end);}}
+    cuNow=isCU();if(cuNow!==cuWas){cuWas=cuNow;closeMats(cuNow);}if(!cuNow)FACE.intensity=0;
     sky.position.copy(camera.position);clouds.position.copy(camera.position);clouds.material.uniforms.t.value=now*.001;
     {const kk=S.room?1:WK;let n=0;pmesh.scale.set(kk,1,kk);
       for(const o of scene.children){if(o.userData.fix)continue;const q=o.position;if(q.z<-300)continue;DRO[n]=o;DRX[n]=q.x;DRZ[n++]=q.z;q.x*=WK;q.z*=WK;}
-      if(fxOn&&composer)composer.render();else renderer.render(scene,camera);
+      if(fxOn&&composer)composer.render();else if(cuNow&&getCu())cuComp.render();else renderer.render(scene,camera);
       for(let i=0;i<n;i++){const q=DRO[i].position;q.x=DRX[i];q.z=DRZ[i];DRO[i]=null;}}}
 }
 requestAnimationFrame(frame);
 // 검사용 손잡이. 내 컴퓨터에서 띄웠을 때만 연다
-if(/^(localhost|127\.0\.0\.1|)$/.test(location.hostname))window.__g={get q(){return qLv;},FOOT,lowerQ,applyDay,spawnVillain,MUS,get dayK(){return dayK;},melee,dodge,MEL,setPhase,CARRY,get ev(){return ev;},set evCd(v){evCd=v;},chasers,route,jack,NODE,RIDES,clearChasers,showPass,carHurt,sendBack,get ride(){return ride;},get gps(){return gps;},set rideCd(v){rideCd=v;},renderer,scene,S,P,get save(){return save;},villains,vehicles,students,enforcers,MISSIONS,startMission,endMission,hurtVillain,boxes,inSolid,LOST,projs,coins,rings,traffic,aimPt,cam(y,p){camYaw=y;if(p!==undefined)camPitch=p;},aim(v){aimHeld=!!v;},fx(v){if(v!==undefined)fxOn=!!v&&!!composer;return fxOn;},sky,sun,get aimK(){return aimK;},get cine(){return cine;},get target(){return target;},openWheel,closeWheel,wheelMove,openBrief,closeBrief,endIntro,quickNext,radioQ,begin:beginMission,goRoom,ROOMS,props,bubbles,step(n,dt=.033){for(let i=0;i<n&&S.mode==='play';i++)simStep(dt);},tryThrow,camera,playScene,skipIntro,bossCard,SCN,poseChar,key,joy,makeChar};
+if(/^(localhost|127\.0\.0\.1|)$/.test(location.hostname))window.__g={get q(){return qLv;},FOOT,lowerQ,applyDay,spawnVillain,MUS,get dayK(){return dayK;},melee,dodge,MEL,setPhase,CARRY,get ev(){return ev;},set evCd(v){evCd=v;},chasers,route,jack,NODE,RIDES,clearChasers,showPass,carHurt,sendBack,get ride(){return ride;},get gps(){return gps;},set rideCd(v){rideCd=v;},renderer,scene,S,P,get save(){return save;},villains,vehicles,students,enforcers,MISSIONS,startMission,endMission,hurtVillain,boxes,inSolid,LOST,projs,coins,rings,traffic,aimPt,cam(y,p){camYaw=y;if(p!==undefined)camPitch=p;},aim(v){aimHeld=!!v;},fx(v){if(v!==undefined)fxOn=!!v&&!!composer;return fxOn;},sky,sun,get aimK(){return aimK;},get cine(){return cine;},get target(){return target;},openWheel,closeWheel,wheelMove,openBrief,closeBrief,endIntro,quickNext,radioQ,begin:beginMission,goRoom,ROOMS,props,bubbles,step(n,dt=.033){for(let i=0;i<n&&S.mode==='play';i++)simStep(dt);},tryThrow,camera,playScene,skipIntro,bossCard,SCN,poseChar,key,joy,makeChar,getCu,isCU,FACE,updateCard,updateTalk,faceLight,chars:()=>chars};
 
 </script>
 </body>
