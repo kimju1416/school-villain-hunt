@@ -1116,8 +1116,11 @@ function whistleMesh(par,k,ax){const g=new THREE.Group();g.scale.setScalar(k);if
   const r=new THREE.Mesh(GEO.torus,WH_RED);r.position.set(-.03,.012,0);r.scale.setScalar(.009);g.add(r);return g;}
 GEO.capD=new THREE.SphereGeometry(1,28,12,0,Math.PI*2,0,Math.PI*.5);   // 주연 모자 덮개: 반구(밑면이 이마 선)
 GEO.capB=new THREE.CylinderGeometry(1,1,1,24,1,false,-Math.PI*.42,Math.PI*.84);   // 주연 모자 챙: 앞쪽 반달
-GEO.maskC=new THREE.CylinderGeometry(1,.8,1,24,1,true,-1.3,2.6);   // 마스크: 앞쪽만 둘러싼 휜 판(아래가 조금 좁다)
+GEO.cyl6=new THREE.CylinderGeometry(1,1,1,6);   // 가는 끈
+GEO.maskC=new THREE.SphereGeometry(1,24,12,Math.PI/2-1.3,2.6,Math.PI/2-.55,1.15);   // 마스크: 얼굴 앞쪽만 덮는 둥근 곡면(코 위로 볼록)
 const MASK_M=new THREE.MeshStandardMaterial({color:'#ECEDEF',roughness:.9,side:THREE.DoubleSide});
+const CORD_M=new THREE.MeshStandardMaterial({color:'#E4E5E8',roughness:.9}),_ca=new THREE.Vector3(),_cb=new THREE.Vector3();
+function cord(par,x1,y1,z1,x2,y2,z2){_ca.set(x1,y1,z1);_cb.set(x2,y2,z2);const L=_ca.distanceTo(_cb),m=new THREE.Mesh(GEO.cyl6,CORD_M);m.scale.set(.0013,L,.0013);m.position.copy(_ca).add(_cb).multiplyScalar(.5);m.quaternion.setFromUnitVectors(AY,_cb.sub(_ca).normalize());par.add(m);return m;}   // 두 점을 잇는 가는 끈(마스크 귀걸이)
 function heroHead(m,k,sc){const H=m.getObjectByName('Hair'),E=m.getObjectByName('Eyes');if(!H||!E||!H.geometry||!E.geometry)return null;   // 머리카락·눈 크기를 머리 받침(hd) 좌표로
   const hp=k.head.getWorldPosition(new THREE.Vector3()),o=new THREE.Vector3(hp.x,hp.y+.05,hp.z-.02);H.geometry.computeBoundingBox();E.geometry.computeBoundingBox();
   const hb=H.geometry.boundingBox.clone(),eb=E.geometry.boundingBox;hb.min.sub(o).multiplyScalar(sc);hb.max.sub(o).multiplyScalar(sc);return{hair:hb,ey:((eb.min.y+eb.max.y)/2-o.y)*sc,ez:(eb.max.z-o.z)*sc};}   // 받침은 1/sc로 줄어 있어 sc를 곱한다
@@ -1260,6 +1263,7 @@ const FIT={
     if(c.arm&&c.a>.36)return 3;
     if(c.f&&!c.arm){const d=c.y-c.nk+.17;if(d>0&&c.ax<d*.55){return Math.abs(hyp(c.ax,(c.y-c.nk+.06)*1.2)-.062)<.006&&c.y<c.nk-.05?4:3;}if(d>0&&c.ax<d*.55+.016)return 2;}
     const f=sin(c.x*38+sin(c.y*29)*2)*sin(c.y*41+sin(c.z*33)*2)*sin(c.z*37+c.x*9);return f>.4?1:f<-.46?2:0;},
+  alohaL(c){const k=c.arm;c.arm=false;const r=FIT.aloha(c);c.arm=k;return r;},   // 꽃무늬 긴팔: 소매 끝 살색 띠가 손목에 고리처럼 보이던 것을 막는다
   suit(c){   // 정장: 0 재킷 · 1 흰 셔츠 · 2 깃 · 3 가슴 손수건
     if(c.arm)return c.a>.95?1:0;
     if(c.y>c.nk-.03)return 1;
@@ -1308,7 +1312,7 @@ const LOOK={
       return dress(t,pick(SLK),{dye:Math.random()<.45?pick([[7,4.6,2.2],[5.5,3,1.6],[10,8,4]]):0,shoe:pick(['#C8472F','#F2F0EA','#17181C'])});},
   tank:()=>dress(['puffer',['#22252B','#111317','#8A8F96','#8E2B2B']],SLK[2],{wide:1.22,shoe:'#C8472F',model:'npc_m'}),
   loud:()=>dress(['open',[WHT,'#C9A23A','#C9CDD2',SKN,'#17181C']],SLK[1],{dye:[11,8.5,4],shoe:'#C8472F',model:'npc_m',hero:'hero_loud'}),
-  dealer:()=>dress(['aloha',['#1E5A63','#E8C24A','#D9583F',SKN,'#D9B23A']],JNS[1],{cap:'#C8372D',shoe:'#2A2A2E',model:'npc_m',adult:1,hero:'hero_thug'}),
+  dealer:()=>dress(['alohaL',['#1E5A63','#E8C24A','#D9583F',SKN,'#D9B23A']],JNS[1],{cap:'#C8372D',shoe:'#2A2A2E',model:'npc_m',adult:1,hero:'hero_thug'}),
   lookout:()=>dress(['puffer',['#4A4E3A','#2F3225','#8A8F96','#17181C']],JNS[0],{cap:'#D9D4C8',fmask:1,shoe:'#F2F0EA',model:'npc_m',adult:1,hero:'hero_thug'}),
   boss:()=>dress(['suit',['#141518','#F4F1EA','#2A2C31','#8E2B2B']],SLK[2],{shoe:'#17181C',model:'npc_m',adult:1,hero:'hero_baek',angry:.45}),
   vice:()=>dress(['blazer',['#5F6670',WHT,'#2B3648','#474D55','#C9C9C9']],SLK[2],{band:true,shoe:'#1E1E22',glasses:1,model:'npc_m',adult:1,hero:'hero_vice'}),
@@ -1340,7 +1344,8 @@ const SKN_N=(()=>{const n=128,c=document.createElement('canvas');c.width=c.heigh
   g.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(26,26);return t;})();
 function skinPhys(m){return skinC[m.uuid]||(skinC[m.uuid]=new THREE.MeshPhysicalMaterial({name:'Skin',map:m.map,color:m.color.clone(),roughness:.64,metalness:0,sheen:.55,sheenColor:new THREE.Color('#C9634F'),sheenRoughness:.5,normalMap:SKN_N,normalScale:new THREE.Vector2(.1,.1),envMapIntensity:.55}));}
 function eyeMat(m){return eyeC[m.uuid]||(eyeC[m.uuid]=Object.assign(m.clone(),{roughness:.05,envMapIntensity:1.8}));}
-function hairMat(m){return hairC[m.uuid]||(hairC[m.uuid]=Object.assign(m.clone(),{color:m.color.clone().multiplyScalar(1.7),roughness:.48}));}   // 새까만 덩어리로 보이던 머리: 조금 밝혀 머리결이 보이고 빛이 돌게
+function hairLift(sh){sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+String.fromCharCode(10)+'diffuseColor.rgb+=vec3(.034,.027,.022);');}   // 머리 그림이 거의 새까매(평균 3/255) 빛을 받아도 덩어리로만 보였다: 바탕을 짙은 갈색으로 조금 들어 올려 머리 둥근 모양에 명암이 생기게
+function hairMat(m){return hairC[m.uuid]||(hairC[m.uuid]=Object.assign(m.clone(),{color:m.color.clone().multiplyScalar(2.1),roughness:.74,envMapIntensity:.25,onBeforeCompile:hairLift,customProgramCacheKey:()=>'hairLift'}));}   // 새까만 덩어리로 보이던 머리: 조금 밝혀 머리결이 보이게, 옆으로 선 머리카락 판이 하늘을 비춰 흰 줄이 가지 않게 반사는 줄인다
 function teethMat(m){return teethC[m.uuid]||(teethC[m.uuid]=Object.assign(m.clone(),{color:m.color.clone().multiplyScalar(.74),roughness:.5}));}
 function skinChar(ch){
   const o=ch.o,M=MODELS[o.model];if(!M||ch.sk)return;
@@ -1358,7 +1363,7 @@ function skinChar(ch){
     if(o.cap){if(HB){const b=HB.hair,rx=(b.max.x-b.min.x)/2*1.1,rz=(b.max.z-b.min.z)/2*1.12,cz=(b.min.z+b.max.z)/2+.012,top=b.max.y+.012,low=HB.ey+.042,ry=top-low;   // 머리카락·이마가 뚫고 나오지 않게 머리보다 넉넉히
         part(GEO.capD,o.cap,0,low,cz,hd,rx,ry,rz);part(GEO.capB,o.cap,0,low+.003,cz+rz*.74,hd,rx*.86,.012,rz*.9).rotation.x=.12;}   // 머리에 꼭 맞는 둥근 모자 + 앞으로 내민 챙
       else{part(GEO.hair,o.cap,0,.035,-.012,hd,.118,.142,.134);part(GEO.box,o.cap,0,.058,.15,hd,.15,.014,.12);}}   // 야구 모자: 머리 덮개 + 챙
-    if(o.fmask){if(HB){const f=new THREE.Mesh(GEO.maskC,MASK_M);f.scale.set(.074,.088,.068);f.position.set(0,HB.ey-.066,HB.ez+.03-.068);hd.add(f);}   // 코부터 턱까지 얼굴을 감싸는 휜 마스크
+    if(o.fmask){if(HB){const f=new THREE.Mesh(GEO.maskC,MASK_M);const cy=HB.ey-.064,cz=HB.ez+.03-.068;f.scale.set(.074,.081,.068);f.position.set(0,cy,cz);hd.add(f);for(const sx of[-1,1]){cord(hd,sx*.062,cy+.041,cz+.015,sx*.088,HB.ey-.008,HB.ez-.1);cord(hd,sx*.06,cy-.044,cz+.015,sx*.087,HB.ey-.03,HB.ez-.098);}}   // 코부터 턱까지 얼굴을 감싸는 휜 마스크
       else part(GEO.box,'#EDEDED',0,-.052,.128,hd,.1,.062,.03,false);}   // 마스크
     if(o.glasses||o.shades){let gx=.034,gy=.012,gz=.139;const E=m.getObjectByName('Eyes');
       if(E&&E.geometry){E.geometry.computeBoundingBox();const b=E.geometry.boundingBox,hp=k.head.getWorldPosition(new THREE.Vector3());gx=b.max.x-.0125;gy=(b.min.y+b.max.y)/2-hp.y-.05;gz=b.max.z-hp.z+.02+.011;}
@@ -2936,6 +2941,7 @@ function nextLine(){
 function skipIntro(){const q=cine;if(!q)return;if(q.L){if(q.lt>.3)nextLine();}else if(q.t>.5)endIntro();}
 function updateTalk(q,dt){
   q.lt+=dt;if(q.lt>=q.ld){nextLine();if(cine!==q)return;}
+  if(!q.L[q.li]){endIntro();return;}   // 대사 번호가 범위를 벗어나면(건너뛰기가 겹친 경우 등) 장면을 닫는다
   const A=q.act[q.L[q.li][0]],me=q.act['강 선생'],B=A===me?q.act[q.main]:me;
   for(const k in q.act){const a=q.act[k],t=q.lt+(a.ph||(a.ph=Math.random()*6));a.ch.g.position.set(a.x,0,a.z);a.ch.g.rotation.set(0,a.yaw,0);
     if(a===A&&a.ch.fs)a.ch.fs.talk=1;
@@ -2968,7 +2974,7 @@ const CINE=[[0,-9,17,6,0],[-8,-48,15,6,0],[-50,-12,16,6,0],[-62,10,15,6,-PI/2],[
 let cine=null,cuNow=false,cuWas=false;
 const isCU=()=>S.mode==='intro'&&!!cine&&!!(cine.L||cine.card);   // 얼굴을 가까이 잡는 장면
 const a2cC={};function closeMats(on){if(TOUCH&&!CU_OK)return;   // 확대 장면에서는 머리카락 끝을 알파 덮개(MSAA)로 부드럽게 — 평소엔 그대로 둔다
-  for(const c of chars)c.g.traverse(q=>{if(!q.isMesh||!q.material)return;if(on&&q.material.name==='Hair'&&!q.userData.h0){const m=q.material;q.userData.h0=m;q.material=a2cC[m.uuid]||(a2cC[m.uuid]=Object.assign(m.clone(),{alphaToCoverage:true,alphaTest:.06}));}else if(!on&&q.userData.h0){q.material=q.userData.h0;q.userData.h0=null;}});}
+  for(const c of chars)c.g.traverse(q=>{if(!q.isMesh||!q.material)return;if(on&&q.material.name==='Hair'&&!q.userData.h0){const m=q.material;q.userData.h0=m;q.material=a2cC[m.uuid]||(a2cC[m.uuid]=Object.assign(m.clone(),{alphaToCoverage:true,alphaTest:.06,onBeforeCompile:m.onBeforeCompile,customProgramCacheKey:m.customProgramCacheKey}));}else if(!on&&q.userData.h0){q.material=q.userData.h0;q.userData.h0=null;}});}
 function startIntro(m,o){   // o를 주면 임무가 아닌 장면(여는 장면)
   cine={t:0,dur:o?o.dur:2.8,c:o?o.c:CINE[m.i],m,ly:o?o.ly:m.i===2?2:1.4,after:o&&o.after};S.mode='intro';fireHeld=aimHeld=false;for(const k in key)key[k]=false;joy.x=joy.y=0;closeWheel(false);
   $('#banner').classList.remove('on');$('#pass').classList.remove('on');for(const mk of markers)mk.visible=false;
