@@ -412,7 +412,7 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
 <script src="tex2.js?v=2" onerror="__soft()"></script><script>__ld(1)</script>
 <script src="tex3.js" onerror="__soft()"></script><script>__ld(2)</script>
 <script src="tex4.js" onerror="__soft()"></script><script>__ld(3)</script>
-<script src="char.js?v=7" onerror="__soft()"></script><script>__ld(4)</script>
+<script src="char.js?v=8" onerror="__soft()"></script><script>__ld(4)</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module" id="main">
 import * as THREE from 'three';
@@ -1350,7 +1350,7 @@ const HERO_M=/^(hero_|teacher)/,skinC={},eyeC={},teethC={},hairC={};
 const SKN_N=(()=>{const n=128,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),im=g.createImageData(n,n),h=new Float32Array(n*n);for(let i=0;i<n*n;i++)h[i]=Math.random();
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x,dx=h[y*n+(x+1)%n]-h[y*n+(x+n-1)%n],dy=h[((y+1)%n)*n+x]-h[((y+n-1)%n)*n+x],l=Math.hypot(dx,dy,2);im.data[i*4]=(-dx/l*.5+.5)*255;im.data[i*4+1]=(-dy/l*.5+.5)*255;im.data[i*4+2]=(2/l*.5+.5)*255;im.data[i*4+3]=255;}
   g.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(26,26);return t;})();
-function skinPhys(m){return skinC[m.uuid]||(skinC[m.uuid]=new THREE.MeshPhysicalMaterial({name:'Skin',map:m.map,color:m.color.clone(),roughness:.64,metalness:0,sheen:.55,sheenColor:new THREE.Color('#C9634F'),sheenRoughness:.5,normalMap:SKN_N,normalScale:new THREE.Vector2(.1,.1),envMapIntensity:.55}));}
+function skinPhys(m){return skinC[m.uuid]||(skinC[m.uuid]=new THREE.MeshPhysicalMaterial({name:'Skin',map:m.map,color:m.color.clone(),roughness:.64,metalness:0,sheen:.55,sheenColor:new THREE.Color('#C9634F'),sheenRoughness:.5,normalMap:SKN_N,normalScale:new THREE.Vector2(.1,.1),envMapIntensity:.55,emissive:new THREE.Color(.25,.225,.21),emissiveMap:m.map}));}
 function eyeMat(m){return eyeC[m.uuid]||(eyeC[m.uuid]=Object.assign(m.clone(),{roughness:.05,envMapIntensity:1.8}));}
 function hairLift(sh){sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+String.fromCharCode(10)+'diffuseColor.rgb+=vec3(.034,.027,.022);');}   // 머리 그림이 거의 새까매(평균 3/255) 빛을 받아도 덩어리로만 보였다: 바탕을 짙은 갈색으로 조금 들어 올려 머리 둥근 모양에 명암이 생기게
 const dyeLift=d=>sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+String.fromCharCode(10)+'diffuseColor.rgb+=vec3('+(d[0]*.014).toFixed(3)+','+(d[1]*.014).toFixed(3)+','+(d[2]*.014).toFixed(3)+');');};
@@ -1489,7 +1489,7 @@ function loadModels(pack){for(const key in pack){
 function reskin([ch,key]){if(!MODELS[key]||!ch.g.parent||ch.o.model===key||(ch.o.hero&&ch.o.model===ch.o.hero))return;
   let done=null;ch.g.traverse(q=>{if(q.isSkinnedMesh&&q.skeleton!==done){done=q.skeleton;q.skeleton.dispose();}});ch.sk=null;ch.face=null;ch.lv=undefined;ch.o.model=key;skinChar(ch);}
 loadModels(window.CHAR||{});
-const HFILE={prin:'h_prin.js?v=1',fem:'h_fem.js?v=1'};let heroQ=Promise.resolve();const heroLd={};
+const HFILE={prin:'h_prin.js?v=2',fem:'h_fem.js?v=2'};let heroQ=Promise.resolve();const heroLd={};
 function loadHero(k){const f=HFILE[k];if(!f||MODELS[HEROES[k].model]||heroLd[k])return;heroLd[k]=1;   // 교장·윤 선생 모델은 고를 때 받는다 (하나씩 차례로)
   heroQ=heroQ.then(()=>new Promise(res=>{const sc=document.createElement('script');sc.src=f;sc.onload=()=>{loadModels(window.CHARH||{});window.CHARH=null;res();};sc.onerror=()=>{heroLd[k]=0;res();};document.body.appendChild(sc);}));}
 function setHero(k){if(!HEROES[k])return;HERO=HEROES[k];save.hero=k;persist();loadHero(k);preFaces();
@@ -3339,7 +3339,7 @@ $('#keys').innerHTML=(TOUCH?[['왼쪽 화면','끌어서 이동. 끝까지 밀�
   .map(r=>'<b>'+r[0]+'</b><span>'+r[1]+'</span>').join('');
 $('#titleHint').textContent=TOUCH?'가로 화면으로 합니다. 조작은 «조작법»에 있습니다.':'WASD 이동 · 마우스 시점 · 클릭 붙잡기·주먹 · 오른쪽 단추로 겨누고 클릭하면 던지기 · Q 피하기 · Tab 무기 · F 타기·차 빌리기·들어가기·말 걸기 · 차 안에서 R 라디오';
 {const im=new Image();im.onload=()=>{$('#title').style.backgroundImage='url(img/title5.jpg?v=1)';};im.src='img/title5.jpg?v=1';}
-{const more=['h_vice.js?v=1','char2.js?v=1','h_loud.js?v=1','h_nutri.js?v=1','h_baek.js?v=1','h_thug.js?v=1'],next=()=>{const f=more.shift();if(!f)return;const sc=document.createElement('script');sc.src=f;
+{const more=['h_vice.js?v=2','char2.js?v=1','h_loud.js?v=2','h_nutri.js?v=2','h_baek.js?v=2','h_thug.js?v=2'],next=()=>{const f=more.shift();if(!f)return;const sc=document.createElement('script');sc.src=f;
   sc.onload=()=>{loadModels(window.CHARX||{});window.CHARX=null;setTimeout(next,400);};sc.onerror=()=>setTimeout(next,400);document.body.appendChild(sc);};setTimeout(next,1500);}   // 추가 사람 모델은 첫 화면이 뜬 뒤에 받는다
 {const boxes=[$('#pick'),$('#pzPick')],draw=()=>{const h0=Object.keys(HEROES).map(k=>{const h=HEROES[k];return '<button class="pk" role="radio" data-k="'+k+'" aria-checked="'+(h===HERO)+'"><img src="img/pick-'+k+'.jpg?v=4" alt=""><div><b>'+h.name+'</b><span>'+h.role+' · '+h.tr+'</span></div></button>';}).join('');for(const b of boxes)b.innerHTML=h0;};
   window.drawPick=draw;draw();for(const box of boxes)box.onclick=e=>{const b=e.target.closest('.pk');if(!b||HEROES[b.dataset.k]===HERO)return;
