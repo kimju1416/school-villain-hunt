@@ -55,7 +55,9 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
 #todo li.cur,#bmList li.cur{color:#F2C230;font-weight:700}
 .touch #todo,#hud.cine #todo,#hud.cine #way{display:none!important}
 #way{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:none;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
-#way i{width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-bottom:20px solid #F2C230;filter:drop-shadow(0 1px 2px rgba(0,0,0,.75))}
+#way i{display:block;width:38px;height:38px;color:#F2C230;filter:drop-shadow(0 2px 3px rgba(0,0,0,.75))}#way svg{display:block;width:100%;height:100%;animation:wayP .55s ease-in-out infinite alternate}
+@keyframes wayP{to{transform:scale(1.2)}}
+#way.run i{width:50px;height:50px;color:#FF4E32}#way.run span{background:#C8372D;font-size:14px;padding:3px 10px}
 #way span{font-size:12px;font-weight:800;color:#fff;background:rgba(20,20,20,.82);padding:2px 8px;border-radius:6px;white-space:nowrap}
 #bigmap{position:fixed;inset:0;z-index:30;background:rgba(14,12,10,.92);display:flex;align-items:center;justify-content:center;gap:22px;padding:16px calc(16px + var(--sr)) 16px calc(16px + var(--sl));cursor:pointer}
 #bigmap[hidden]{display:none}
@@ -117,6 +119,8 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
 #combo small{display:block;font-size:12px;font-weight:600}
 #toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(20,20,20,.9);color:#fff;font-size:14px;padding:9px 16px;border-radius:10px;opacity:0;transition:opacity .2s;white-space:nowrap}
 #toast.on{opacity:1}
+#caut{position:absolute;left:50%;top:128px;transform:translateX(-50%);background:rgba(20,20,20,.9);color:#FFD75A;font-size:15px;font-weight:800;padding:7px 14px;border-radius:10px;white-space:nowrap;box-shadow:0 0 0 1px rgba(255,215,90,.55);pointer-events:none}
+.touch #caut{top:142px;font-size:13px}#hud.cine #caut{display:none}
 #clue{position:absolute;z-index:4;left:18px;top:50%;width:min(300px,32vw);padding:7px 7px 10px;background:#F4F1EA;color:#1C1D20;border-radius:3px;box-shadow:0 10px 26px rgba(0,0,0,.45);opacity:0;transform:translate(-115%,-50%) rotate(-2.5deg);transition:transform .5s cubic-bezier(.2,.9,.3,1.12),opacity .3s}
 #clue.on{opacity:1;transform:translate(0,-50%) rotate(-2.5deg)}
 #clue img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:2px;background:#2A2C30}
@@ -305,10 +309,11 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
     <div id="toast"></div>
   </div>
   <div class="panel" id="todo"><b id="todoName"></b><ol id="todoList"></ol></div>
-  <div id="way"><i></i><span></span></div>
+  <div id="way"><i><svg viewBox="0 0 40 40"><path d="M20 3 36 35 20 27 4 35Z" fill="currentColor" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></i><span></span></div>
   <div id="combo"></div>
   <div id="wheel" hidden><svg viewBox="-160 -160 320 320" width="320" height="320"></svg><div id="wheelC"><b></b><small></small></div></div>
   <div id="prompt" hidden></div>
+  <div id="caut" hidden>앞에 사람 · 속도를 줄이세요</div>
   <div id="banner"></div>
   <div id="pass" hidden><small>임무 완수</small><b></b><div><span id="passRk"></span><span id="passTm"></span><span id="passCn"></span></div><ul id="passCk"></ul></div>
   <div id="place"></div>
@@ -1711,10 +1716,10 @@ function driveVehicle(v,thr,steer,brake,dt){
 function ramCheck(v){
   const sp=Math.abs(v.speed);if(sp<4||(v.alt||0)>1.6)return;const fx=sin(v.yaw)*Math.sign(v.speed),fz=cos(v.yaw)*Math.sign(v.speed);
   for(const o of villains){if(o.dead||o.ramCd>0)continue;const dx=o.x-v.x,dz=o.z-v.z;if(hyp(dx,dz)<v.hr+o.r){
-    if(o.T.student){o.ramCd=1.2;o.stun=Math.max(o.stun,1);o.vx+=fx*6;o.vz+=fz*6;v.speed*=.5;addDemerit('학생을 차로 침');continue;}   // 학생은 차로 치면 안 된다
+    if(o.T.student){o.ramCd=1.2;o.stun=Math.max(o.stun,1);o.vx+=fx*6;o.vz+=fz*6;v.speed*=.5;addDemerit('학생을 차로 침');if(v===P.veh)carWarn();continue;}   // 학생은 차로 치면 안 된다
     o.ramCd=.6;hurtVillain(o,sp*(v.type==='kick'?2.4:3.6),fx,fz,sp*.9);S.shake=Math.max(S.shake,.3);sfx.crash();
     if(o.kind==='truck'||o.kind==='boss'||o.kind==='tank'){v.speed*=-.4;if(o.kind==='truck')o.cur=2;}else v.speed*=.75;}}
-  for(const s of students){if(s.down>0)continue;if(hyp(s.x-v.x,s.z-v.z)<v.hr+s.r){knockStudent(s,s.civ?'시민을 침':'학생을 침');v.speed*=.6;}}
+  for(const s of students){if(s.down>0)continue;if(hyp(s.x-v.x,s.z-v.z)<v.hr+s.r){knockStudent(s,s.civ?'시민을 침':'학생을 침');v.speed*=.6;if(v===P.veh)carWarn(s.civ);}}
   for(const e of enforcers){if(e.stun>0)continue;if(hyp(e.x-v.x,e.z-v.z)<v.hr+e.r){e.stun=2.5;addDemerit('선생님을 침');v.speed*=.5;}}
 }
 function scrapVeh(g){scene.remove(g);g.traverse(o=>{if(o.isMesh&&o.geometry.userData.baked)o.geometry.dispose();});}   // 탈것을 지울 때 그 차만 쓰던 합친 도형도 버린다
@@ -2151,24 +2156,24 @@ function meleeHit(M){
 // 싸움 자세: 왼발·왼손이 앞에 나온 권투 자세에서 잽(앞손) → 스트레이트(허리를 돌려 뒷손) → 돌려차기(무릎을 접어 올렸다 펴며 돌려 찬다).
 // 빠르게 뻗고 천천히 거둔다. 몸 전체도 같이 움직인다: dy 낮춤, fw 앞으로 실음, ry 몸통째 돌림
 const smo=x=>x*x*(3-2*x),eout=x=>1-(1-x)*(1-x)*(1-x),phs=(t,a,b)=>clamp((t-a)/(b-a),0,1);
-function fightPose(){
+let FPO=null;   // 시험용: 자세를 바꿔 끼워 찍어 볼 때만 쓴다(__g.fpo)
+function fightPose(){if(FPO)return typeof FPO==='function'?FPO():FPO;
   if(P.rollT>0)return{aL:1.25,eL:-1.9,sL:-.3,aR:1.25,eR:-1.9,sR:.3,lL:1.75,kL:2.3,lR:1.75,kR:2.3,ln:.55,tw:0};   // 구를 때는 웅크린다
-  const G={st:1,aL:.62,eL:-1.95,sL:-.2,aR:.38,eR:-2.3,sR:.22,ln:.12,tw:-.22,rl:0,dy:-.05,fw:0,ry:0};   // 팔꿈치는 옆구리에, 주먹은 턱 앞에
+  const G={st:1,aL:1,eL:-2.15,sL:-.5,aR:.85,eR:-2.35,sR:.6,ln:.14,tw:-.3,rl:0,dy:-.06,fw:0,ry:0};   // 권투 자세: 팔꿈치를 몸 앞으로 모으고 두 주먹은 턱 앞에 (12-04: 전에는 주먹이 어깨 너비로 벌어져 손 든 사람처럼 보였다)
   if(P.mT<0)return S.t<P.mNext?G:null;
-  const M=MEL[P.mI],t=P.mT,up=eout(phs(t,0,M.h)),dn=smo(phs(t,M.h+.04,M.d)),e=up*(1-dn);
+  const M=MEL[P.mI],t=P.mT,w=t<M.h*.5?sin(PI*t/(M.h*.5)):0,dn=eout(phs(t,M.h+.035,Math.min(M.d,M.h+.2))),e=smo(phs(t,M.h*.3,M.h))*(1-dn);   // w: 치기 전 살짝 감기 · e: 맞는 순간에 다 뻗고, 잠깐 멈췄다 빠르게 거둔다
   if(P.mStu){   // 학생은 때리지 않는다: 한 손, 다른 손, 두 손으로 어깨를 잡아 세운다
-    if(P.mI!==1){G.aR=lerp(.38,1.42,e);G.eR=lerp(-2.3,-.3,e);G.sR=.22*(1-e);}if(P.mI!==0){G.aL=lerp(.62,1.42,e);G.eL=lerp(-1.95,-.3,e);G.sL=-.2*(1-e);}G.ln=.12+.12*e;G.tw=-.22*(1-e);G.fw=.12*e;return G;}
-  if(P.mI===0){   // 잽: 앞손을 곧게, 앞 어깨를 밀어 넣는다
-    G.tw=lerp(-.22,-.58,e);G.aL=lerp(.62,1.5,e);G.eL=lerp(-1.95,-.04,e);G.sL=lerp(-.2,-G.tw,e);G.ln=.12+.1*e;G.fw=.16*e;G.lL=.26+.12*e;G.kL=.28+.14*e;G.lR=-.26;G.kR=.28;}   // 몸통이 돌아간 만큼 팔을 되돌려 주먹은 늘 정면으로 나간다
-  else if(P.mI===1){   // 스트레이트: 살짝 감았다가 허리를 돌리며 뒷손을 뻗고, 뒷발은 따라 들어온다
-    const w=smo(phs(t,0,M.h*.4))*(1-phs(t,M.h*.4,M.h));
-    G.tw=lerp(-.22,.6,e)-.2*w;G.aR=lerp(.38,1.5,e);G.eR=lerp(-2.3,-.03,e);G.sR=lerp(.22,-G.tw,e);G.ln=.12+.2*e;G.rl=-.07*e;G.fw=.28*e;G.dy=-.05-.05*e;
-    G.aL=lerp(.62,.42,e);G.eL=lerp(-1.95,-2.3,e);G.lL=.26+.14*e;G.kL=.28+.22*e;G.lR=-.26-.1*e;G.kR=.28+.3*e;}
-  else{   // 돌려차기: 무릎을 접어 올리고(c) → 펴며 돌려 차고(x) → 다시 접어 내린다(r)
-    const c=smo(phs(t,0,M.h*.55)),x=eout(phs(t,M.h*.55,M.h)),r=dn,kk=c*(1-r);
-    G.lR=lerp(lerp(-.26,1.2+.32*x,c),-.26,r);G.kR=r>0?lerp(.06,.28,r)+sin(r*PI)*1.25:x>0?lerp(2,.06,x):lerp(.28,2,c);G.yR=lerp(lerp(0,-1.05,c)+.55*x,0,r);G.ry=lerp(.6*c+.15*x,0,r);
-    G.lL=lerp(.26,0,kk);G.kL=lerp(.28,.1,kk);G.dy=-.05+.07*kk;G.fw=.1*kk;G.ln=.12-.44*kk;G.rl=-.2*kk;G.tw=lerp(-.22,-.55,kk);
-    G.aL=lerp(.62,.5,kk);G.eL=lerp(-1.95,-1.25,kk);G.sL=lerp(-.2,.6,kk);G.aR=lerp(.38,.62,kk);G.eR=lerp(-2.3,-1.9,kk);G.sR=lerp(.22,-.35,kk);}
+    if(P.mI!==1){G.aR=lerp(.85,1.42,e);G.eR=lerp(-2.35,-.3,e);G.sR=.6*(1-e);}if(P.mI!==0){G.aL=lerp(1,1.42,e);G.eL=lerp(-2.15,-.3,e);G.sL=-.5*(1-e);}G.ln=.14+.12*e;G.tw=-.3*(1-e);G.fw=.12*e;return G;}
+  if(P.mI===0){   // 잽: 앞 어깨를 밀어 넣으며 앞손을 턱 높이로 곧게. 몸통이 돌아간 만큼 팔을 되돌려 주먹은 늘 정면으로 나간다
+    G.tw=lerp(-.3,-.55,e)+.1*w;G.aL=lerp(1,1.27,e)-.12*w;G.eL=lerp(-2.15,-.05,e);G.sL=lerp(-.5,-G.tw*.85,e);G.ln=.14+.08*e;G.fw=.16*e;G.dy=-.06-.02*e;G.lL=.3+.1*e;G.kL=.3+.14*e;G.lR=-.28;G.kR=.3+.08*e;}
+  else if(P.mI===1){   // 스트레이트: 살짝 감았다가 허리를 돌리며 뒷손을 뻗고, 앞손은 뺨으로 당긴다. 뒷발은 뒤꿈치를 들고 따라 들어온다
+    G.tw=lerp(-.3,.6,e)-.22*w;G.aR=lerp(.85,1.27,e)-.1*w;G.eR=lerp(-2.35,-.04,e);G.sR=lerp(.6,-G.tw*.9,e);G.ln=.14+.16*e;G.rl=-.07*e;G.fw=.28*e;G.dy=-.06-.05*e;
+    G.aL=lerp(1,.9,e);G.eL=lerp(-2.15,-2.35,e);G.sL=lerp(-.5,-.75,e);G.lL=.3+.12*e;G.kL=.3+.22*e;G.lR=-.28-.1*e;G.kR=.3+.3*e;}
+  else{   // 돌려차기: 무릎을 접어 올리고(c) → 펴며 돌려 차고(x) → 다시 접어 내린다(r). 앞손은 얼굴을 지키고 뒷팔은 뒤로 내려 균형을 잡는다
+    const c=smo(phs(t,0,M.h*.55)),x=eout(phs(t,M.h*.55,M.h)),r=smo(phs(t,M.h+.04,M.d)),kk=c*(1-r);
+    G.lR=lerp(lerp(-.28,1.2+.32*x,c),-.28,r);G.kR=r>0?lerp(.06,.3,r)+sin(r*PI)*1.25:x>0?lerp(2,.06,x):lerp(.3,2,c);G.yR=lerp(lerp(0,-1.05,c)+.55*x,0,r);G.ry=lerp(.6*c+.15*x,0,r);
+    G.lL=lerp(.3,0,kk);G.kL=lerp(.3,.2,kk);G.dy=-.06+.05*kk;G.fw=.1*kk;G.ln=.14-.42*kk;G.rl=-.2*kk;G.tw=lerp(-.3,-.55,kk);
+    G.aL=lerp(1,.9,kk);G.eL=lerp(-2.15,-1.9,kk);G.sL=lerp(-.5,-.2,kk);G.aR=lerp(.85,.25,kk);G.eR=lerp(-2.35,-1,kk);G.sR=lerp(.6,-.5,kk);}
   return G;
 }
 // 발차기가 지나간 자리에 잠깐 남는 흰 호
@@ -2396,7 +2401,7 @@ function updateFoot(dt){
       else{tx=clamp(k.hx+b.x*.5,-30,30);tz=k.hz+(b.z-25)*.45;sp=3.4;}
       const dx=tx-k.x,dz=tz-k.z;if(hyp(dx,dz)>.35)stepTo(k,dx,dz,sp,dt);else k.yaw+=angDiff(Math.atan2(b.x-k.x,b.z-k.z),k.yaw)*Math.min(1,dt*6);}
     if(P.veh){const v=P.veh,dx=k.x-P.x,dz=k.z-P.z,d=hyp(dx,dz);if(d<5&&d>1e-3)stepTo(k,dx,dz,6.5,dt);   // 차가 오면 비킨다
-      if((v.alt||0)<1.2&&Math.abs(v.speed)>4&&d<v.hr+k.r&&(k.hitT||0)<S.t){k.hitT=S.t+1.5;k.x+=dx/(d||1)*1.2;k.z+=dz/(d||1)*1.2;v.speed*=.6;dmgNum(k.x,2.2,k.z,'민원 +1','b');say(k.x,k.z,pick(['아야!','선생님, 아파요!']),1.4,1.6);burst(k.x,1,k.z,'#FFFFFF',5,3);addDemerit('학생을 침');}}   // 그래도 치면 다른 학생과 같이 민원
+      if((v.alt||0)<1.2&&Math.abs(v.speed)>4&&d<v.hr+k.r&&(k.hitT||0)<S.t){k.hitT=S.t+1.5;k.x+=dx/(d||1)*1.2;k.z+=dz/(d||1)*1.2;v.speed*=.6;dmgNum(k.x,2.2,k.z,'민원 +1','b');say(k.x,k.z,pick(['아야!','선생님, 아파요!']),1.4,1.6);burst(k.x,1,k.z,'#FFFFFF',5,3);addDemerit('학생을 침');carWarn();}}   // 그래도 치면 다른 학생과 같이 민원
     else{const dx=k.x-P.x,dz=k.z-P.z,d=hyp(dx,dz);if(d<.9&&d>1e-4){k.x=P.x+dx/d*.9;k.z=P.z+dz/d*.9;}}   // 걸어서는 몸으로 통과하지 못한다
     pushVeh(k,k.r);collide(k,k.r);
     gait(k,dt,k.spd,clamp(k.spd/5,0,1)*.9,k.ch.s);const g=k.ch.g;g.position.set(k.x,k.cheer>0?Math.abs(sin(k.cheer*12))*.25:0,k.z);g.rotation.set(0,k.yaw,0);
@@ -2431,6 +2436,10 @@ function updateStudents(dt){
     if(!P.veh){const dx=s.x-P.x,dz=s.z-P.z,d=hyp(dx,dz);if(d<.9&&d>1e-4){s.x=P.x+dx/d*.9;s.z=P.z+dz/d*.9;}}
     g.position.set(s.x,hop,s.z);g.rotation.y=s.yaw;gait(s,dt,s.spd,clamp(s.spd/4,0,1)*.8,s.ch.s);if(g.visible)poseChar(s.ch,s.walkT,s.gA);
   }
+}
+function carWarn(civ){   // 차로 사람을 치면 화면 가운데 큰 경고·빨간 테두리·경고음·진동
+  if(S.t<(S.cwT||0))return;S.cwT=S.t+1.2;banner(civ?'사람을 쳤습니다':'학생을 쳤습니다','속도를 줄이고 사람을 피해 가세요',1.8,'bad');
+  vig.style.opacity=1;setTimeout(()=>vig.style.opacity=0,450);S.shake=Math.max(S.shake,.35);tone(880,.12,'square',.14);tone(660,.16,'square',.14,0,.14);tone(880,.12,'square',.14,0,.32);buzz([60,50,90]);
 }
 function addDemerit(why){
   if(S.demCd>0)return;S.demCd=.5;if(S.demerit===0)S.enfT=Math.max(S.enfT,2.5);S.demerit=Math.min(5,S.demerit+1);S.demCalm=0;
@@ -2645,19 +2654,21 @@ function showPass(name,rk,time,got,cks){
   let i=0;clearInterval(passIv);passIv=setInterval(()=>{i++;if(i>8)c.textContent='쿠폰 +'+Math.round(got*Math.min(1,(i-8)/16));if(i>=24)clearInterval(passIv);},50);
   clearTimeout(passT);passT=setTimeout(()=>el.classList.remove('on'),3700);
 }
-function sendBack(why){
+function sendBack(why){   // 12-04: 쓰러지면 보건실로 실려 가 임무를 처음부터 다시 하던 것 → 그 자리에서 일어나 하던 임무를 그대로 잇는다
   if(S.mode!=='play')return;S.mode='fade';sfx.fail();fireHeld=false;S.downT=1.5;gray(2.8);   // 화면이 흑백으로 바래고 카메라가 물러난 뒤 넘어간다
   if(why==='ko'&&!P.veh){P.ch.g.rotation.x=-1.45;P.ch.g.position.y=.28;}
-  banner(why==='ko'?'보건실행':'경위서',why==='ko'?'보건 선생님께 치료받고 다시 나섭니다':'교감 선생님께 붙들려 경위서를 쓰고 나왔습니다',2.6,'bad');
+  banner(why==='ko'?'쓰러졌습니다':'경위서',why==='ko'?'숨을 고르고 이 자리에서 다시 일어섭니다':'경위서를 쓰고 이 자리에서 이어서 합니다',2.6,'bad');
   setTimeout(()=>$('#fade').classList.add('on'),1300);
   setTimeout(()=>{
-    if(S.mission)endMission(false,true);
-    leaveVehicle(true);
     if(why==='bust')save.busted++;
-    if(S.room){S.room=null;setInside(false);camPitch=.22;}
-    Object.assign(P,{hp:100,st:100,x:-22,z:-49,y:0,vy:0,kx:0,kz:0,yaw:0,inv:2,catchT:0,mT:-1,rollT:0});resetMove();camYaw=0;
-    S.demerit=0;clearEnforcers();clearChasers();for(const v of villains.slice())if(hyp(v.x-P.x,v.z-P.z)<30)removeVillain(v);
-    P.ch.g.rotation.x=0;S.downT=0;camPitch=.22;persist();$('#fade').classList.remove('on');S.mode='play';
+    if(S.mission)S.mission.re=true;   // 다시 일어난 판은 등급을 매기지 않는다(«이어서 완수»)
+    if(P.veh&&P.veh.dead)leaveVehicle(true);
+    Object.assign(P,{hp:100,st:100,vy:0,kx:0,kz:0,inv:3.5,catchT:0,mT:-1,rollT:0,hurtT:0});if(!P.veh)P.y=0;resetMove();
+    S.demerit=0;clearEnforcers();clearChasers();
+    for(const v of villains){if(v.dead)continue;const dx=v.x-P.x,dz=v.z-P.z,d=hyp(dx,dz);if(d>14)continue;   // 둘러싼 무리는 잠깐 얼고 몇 걸음 물러난다(일어나자마자 또 맞지 않게)
+      v.stun=Math.max(v.stun||0,2.6);v.cd=Math.max(v.cd||0,2);if(v.state==='wind')v.state='idle';
+      if(v.kind!=='truck'&&d<7&&d>.01){const k=(7-d)/d;v.x+=dx*k;v.z+=dz*k;collide(v,v.r);}}
+    P.ch.g.rotation.x=0;S.downT=0;persist();$('#fade').classList.remove('on');S.mode='play';toast('쓰러진 자리에서 이어서 합니다.');
   },2300);
 }
 
@@ -3211,12 +3222,17 @@ function hud(dt){
     if(S.mode==='play'&&!S.room){
       if(m){if(m.goal){wp=[m.goal.x,m.goal.z];wl=m.goal.lab;}else if(m.blip){wp=m.blip;wl='달아나는 상대';}else{let bd=1e9;for(const v of m.v)if(!v.dead){const d=hyp(v.x-P.x,v.z-P.z);if(d<bd){bd=d;wp=[v.x,v.z];}}wl='상대';}}
       else if(!(ride&&ride.stage===1)&&save.mission<MISSIONS.length){wp=MISSIONS[save.mission].loc;wl='임무 '+(save.mission+1);}}
-    const el=$('#way');let on=false;
-    if(wp){const dx=wp[0]-P.x,dz=wp[1]-P.z,d=hyp(dx,dz),q=toScreen(wp[0],2,wp[1]);
-      if(d>6&&!(TOUCH&&H.clueOn)&&(!q.ok||q.x<70||q.x>innerWidth-70||q.y<60||q.y>innerHeight-100)){on=true;const rel=angDiff(Math.atan2(dx,dz),camYaw);
-        el.style.left=(innerWidth/2-sin(rel)*innerWidth*.38)+'px';el.style.top=(TOUCH?innerHeight*.4-cos(rel)*innerHeight*.22:innerHeight/2-cos(rel)*innerHeight*.33)+'px';el.firstChild.style.transform='rotate('+(-rel)+'rad)';   // 폰은 아래 단추·조이스틱에 안 겹치게 위쪽 타원에만
+    const el=$('#way');let on=false;const run=!!(m&&!m.goal&&m.blip);   // run: 달아나는 상대 — 붉고 크게
+    if(wp){const dx=wp[0]-P.x,dz=wp[1]-P.z,d=hyp(dx,dz),q=toScreen(wp[0],run?4.4:3.2,wp[1]),off=!q.ok||q.x<70||q.x>innerWidth-70||q.y<60||q.y>innerHeight-100;
+      if(d>6&&!(TOUCH&&H.clueOn)&&(off||run||d>16)){on=true;
+        if(off){const rel=angDiff(Math.atan2(dx,dz),camYaw);el.style.left=(innerWidth/2-sin(rel)*innerWidth*.38)+'px';el.style.top=(TOUCH?innerHeight*.4-cos(rel)*innerHeight*.22:innerHeight/2-cos(rel)*innerHeight*.33)+'px';el.firstChild.style.transform='rotate('+(-rel)+'rad)';}   // 화면 밖: 그쪽 가장자리에서 방향을 가리킨다. 폰은 아래 단추·조이스틱에 안 겹치게 위쪽 타원에만
+        else{el.style.left=q.x+'px';el.style.top=Math.max(64,q.y-(run?34:26))+'px';el.firstChild.style.transform='rotate(3.1416rad)';}   // 화면 안: 상대 머리 위에서 아래로 짚는다
         const tx=wl+' '+mt(d)+'m';if(H.way!==tx){H.way=tx;el.lastChild.textContent=tx;}}}
+    if(H.wayRun!==run){H.wayRun=run;el.classList.toggle('run',run);}
     if(H.wayOn!==on){H.wayOn=on;el.style.display=on?'flex':'none';}}
+  {let c=false;const v=P.veh;if(v&&S.mode==='play'&&Math.abs(v.speed)>7){const sg=Math.sign(v.speed),fx=sin(v.yaw)*sg,fz=cos(v.yaw)*sg,far=5+Math.abs(v.speed)*.75;   // 달리는 차 앞길에 사람이 있으면 미리 알린다
+      for(const s of students){if(s.down>0)continue;const dx=s.x-v.x,dz=s.z-v.z,f=dx*fx+dz*fz;if(f>1&&f<far&&Math.abs(dx*fz-dz*fx)<2.4){c=true;break;}}}
+    if(H.caut!==c){H.caut=c;$('#caut').hidden=!c;if(c&&S.t>(S.cautT||0)){S.cautT=S.t+2.5;tone(740,.07,'square',.08);}}}
   if(H.combo!==S.combo){H.combo=S.combo;$('#combo').innerHTML=S.combo>1?S.combo+'연속<small>쿠폰 '+Math.min(3,1+.25*(S.combo-1)).toFixed(2)+'배</small>':'';}
   if(TOUCH){
     const sw=P.weapon?'물풍선<br>'+save.ammo:'피구공',w2=P.whCd>0?''+Math.ceil(P.whCd):'호루<br>라기';
@@ -3417,7 +3433,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 // 검사용 손잡이. 내 컴퓨터에서 띄웠을 때만 연다
-if(/^(localhost|127\.0\.0\.1|)$/.test(location.hostname))window.__g={get q(){return qLv;},FOOT,lowerQ,applyDay,spawnVillain,MUS,get dayK(){return dayK;},melee,dodge,MEL,setPhase,CARRY,get ev(){return ev;},set evCd(v){evCd=v;},chasers,route,jack,NODE,RIDES,clearChasers,showPass,carHurt,sendBack,get ride(){return ride;},get gps(){return gps;},set rideCd(v){rideCd=v;},renderer,scene,S,P,get save(){return save;},villains,vehicles,students,enforcers,MISSIONS,startMission,endMission,hurtVillain,boxes,inSolid,LOST,projs,coins,rings,traffic,aimPt,cam(y,p){camYaw=y;if(p!==undefined)camPitch=p;},aim(v){aimHeld=!!v;},fx(v){if(v!==undefined)fxOn=!!v&&!!composer;return fxOn;},sky,sun,get aimK(){return aimK;},get cine(){return cine;},get target(){return target;},openWheel,closeWheel,wheelMove,openBrief,closeBrief,endIntro,quickNext,radioQ,begin:beginMission,goRoom,ROOMS,props,bubbles,step(n,dt=.033){for(let i=0;i<n&&S.mode==='play';i++)simStep(dt);},tryThrow,camera,playScene,skipIntro,bossCard,SCN,poseChar,key,joy,makeChar,getCu,isCU,FACE,updateCard,updateTalk,faceLight,FIMG,chars:()=>chars};
+if(/^(localhost|127\.0\.0\.1|)$/.test(location.hostname))window.__g={get q(){return qLv;},FOOT,lowerQ,applyDay,spawnVillain,MUS,get dayK(){return dayK;},melee,dodge,MEL,setPhase,CARRY,get ev(){return ev;},set evCd(v){evCd=v;},chasers,route,jack,NODE,RIDES,clearChasers,showPass,carHurt,sendBack,get ride(){return ride;},get gps(){return gps;},set rideCd(v){rideCd=v;},renderer,scene,S,P,get save(){return save;},villains,vehicles,students,enforcers,MISSIONS,startMission,endMission,hurtVillain,boxes,inSolid,LOST,projs,coins,rings,traffic,aimPt,cam(y,p){camYaw=y;if(p!==undefined)camPitch=p;},aim(v){aimHeld=!!v;},fx(v){if(v!==undefined)fxOn=!!v&&!!composer;return fxOn;},sky,sun,get aimK(){return aimK;},get cine(){return cine;},get target(){return target;},openWheel,closeWheel,wheelMove,openBrief,closeBrief,endIntro,quickNext,radioQ,begin:beginMission,goRoom,ROOMS,props,bubbles,step(n,dt=.033){for(let i=0;i<n&&S.mode==='play';i++)simStep(dt);},tryThrow,camera,playScene,skipIntro,bossCard,SCN,poseChar,key,joy,makeChar,getCu,isCU,FACE,updateCard,updateTalk,faceLight,FIMG,set fpo(v){FPO=v;},chars:()=>chars};
 
 </script>
 </body>
