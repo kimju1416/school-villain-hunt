@@ -1489,7 +1489,8 @@ const PRINTX={'달아나는 학생은 쫓아가 붙잡으세요. 호루라기를
   '장부가 떨어졌습니다! 백 선배가 부른 애들이 노립니다. 종 치고 애들이 쏟아져 나오기 전에 교무실로!':'장부가 떨어졌습니다! 백 선배가 부른 애들이 노립니다. 종 치고 애들이 쏟아져 나오기 전에 교무실로 가져가 주십시오!',
   '백 선배가 교직원 주차장 쪽으로 달아납니다! 차를 대 놨나 봅니다.':'백 선배가 교직원 주차장 쪽으로 달아납니다! 차를 대 둔 모양입니다.',
   '주차장 맨 안쪽에 과학부가 시험하던 나는 차가 덮개를 쓰고 있습니다. 그걸 타고 쫓으세요!':'주차장 맨 안쪽에 과학부가 시험하던 나는 차가 덮개를 쓰고 있습니다. 그 차로 쫓아가 주십시오!',
-  '점프 단추를 누르고 있으면 떠오릅니다. 백 선배 차 위로 날아가 덮쳐 세우세요!':'점프 단추를 누르고 계시면 떠오릅니다. 백 선배 차 위로 날아가 덮쳐 세워 주십시오!',
+  '«떠오르기» 단추를 누르고 있으면 하늘로 뜹니다. 백 선배 차 위로 날아가 덮쳐 세우세요!':'«떠오르기» 단추를 누르고 계시면 하늘로 뜹니다. 백 선배 차 위로 날아가 덮쳐 세워 주십시오!',
+  'Space 키를 누르고 있으면 하늘로 뜹니다. 백 선배 차 위로 날아가 덮쳐 세우세요!':'Space 키를 누르고 계시면 하늘로 뜹니다. 백 선배 차 위로 날아가 덮쳐 세워 주십시오!',
   '차가 멈췄습니다! 백 선배가 내립니다. 이번엔 끝내세요!':'차가 멈췄습니다! 백 선배가 내립니다. 이번에는 꼭 붙잡아 주십시오!',
   '자습 중입니다. 뒤에서 조용히 걸어가 한 명씩 붙잡으세요.':'자습 중입니다. 뒤에서 조용히 다가가 한 명씩 붙잡아 주십시오.',
   '2학년 3반 뒷자리에서 판이 섰답니다. 교실 앞에서 봅시다.':'2학년 3반 뒷자리에서 판이 섰답니다. 교실 앞에서 기다리겠습니다.',
@@ -2019,10 +2020,11 @@ const AI={
   },
   boss(v,dt){
     if(v.mole||v.run){AI.grunt(v,dt);return;}
-    if(v.fled===1){const w=FLEE_B[v.fw||0],fx=w[0]-v.x,fz=w[1]-v.z;   // 주차장에 대 둔 차까지 뛴다
-      if(hyp(fx,fz)<2.5){if((v.fw||0)<FLEE_B.length-1)v.fw=(v.fw||0)+1;else{v.fled=3;v.state='idle';}}else{stepTo(v,fx,fz,12.5,dt);v.spd=1;}return;}
+    if(v.fled===1){const FP=v.fpath||FLEE_B,w=FP[v.fw||0],fx=w[0]-v.x,fz=w[1]-v.z;   // 주차장에 대 둔 차까지 길을 따라 뛴다
+      if(hyp(fx,fz)<2.5){if((v.fw||0)<FP.length-1)v.fw=(v.fw||0)+1;else{v.fled=3;v.state='idle';}}else{stepTo(v,fx,fz,12.5,dt);v.spd=1;}return;}
     if(v.fled===3){v.spd=0;return;}
-    if(!v.fled&&v.hp<v.maxHp*.5){v.fled=1;v.fw=0;v.state='idle';banner('백 선배가 달아난다','주차장 쪽으로 쫓아가세요',2,'bad');radio('오 교감','백 선배가 교직원 주차장 쪽으로 달아납니다! 차를 대 놨나 봅니다.');return;}
+    if(!v.fled&&v.hp<v.maxHp*.5){v.fled=1;v.fw=0;v.fpath=route(v.x,v.z,FLEE_B[FLEE_B.length-1][0],FLEE_B[FLEE_B.length-1][1]).slice(1);   // 어디서 싸우다 달아나든 담장을 뚫지 않게 길을 따라간다
+      v.state='idle';banner('백 선배가 달아난다','주차장 쪽으로 쫓아가세요',2,'bad');radio('오 교감','백 선배가 교직원 주차장 쪽으로 달아납니다! 차를 대 놨나 봅니다.');return;}
     const dx=P.x-v.x,dz=P.z-v.z,d=hyp(dx,dz),ph2=v.hp<v.maxHp*.5,rest=ph2?1.1:1.7;
     if(v.sum<2&&v.hp<v.maxHp*(v.sum===0?.66:.33)){
       v.sum++;banner('부하 등장','',1.2);say(v.x,v.z,v.sum===1?'얘들아, 나와라!':v.kind==='boss'?'장부는 절대 못 준다!':'아직 안 끝났다!',2,v.T.h+.4,'boss');
@@ -2819,7 +2821,7 @@ const MISSIONS=[
       {enter(m){const b=spawnVillain('boss',0,80,{mission:true,alert:true,sum:0,pi:0,yaw:PI,cd:2,getaway:1});m.v.push(b);m.d.boss=b;m.d.drop=null;m.d.gx=null;m.d.stop=null;$('#bossbar').hidden=false;$('#bossName').textContent=b.T.name;
           const car=vehicleMesh('suv','#16181B');car.position.set(-88,0,24);car.rotation.y=PI/2;m.objs.push(car);m.d.bcar=car;},   // 백 선배가 주차장 길 한가운데 대 둔 검은 차
         tick(m,dt){const b=m.d.boss;if(b.fled===1&&b.hp<b.maxHp*.3)b.hp=Math.ceil(b.maxHp*.3);   // 달아나는 동안에는 쓰러지지 않는다(차에 타야 다음 구간)
-          if(b.fled===3){m.d.gx=[-88,24];removeVillain(b);m.v.splice(m.v.indexOf(b),1);m.d.boss=null;return'next';}
+          if(b.fled===3){m.d.gx=[-88,24];m.d.bhp=b.hp;removeVillain(b);m.v.splice(m.v.indexOf(b),1);m.d.boss=null;return'next';}
           if(b.dead&&!m.d.drop)m.d.drop=[b.x,b.z];return fightTick(m,dt,b.fled===1?'주차장으로 달아나는 백 선배를 쫓으세요':'백 선배를 혼내 주세요');}},
       {ck:1,at:[-84,30],time:45,late:'백 선배를 놓쳤습니다',   // 주차장 맨 안쪽에서 덮개 씌운 나는 차를 찾아 탄다
         enter(m,re){if(m.d.bcar){scene.remove(m.d.bcar);m.d.bcar=null;}const s=m.d.gx||[-88,24];
@@ -2836,19 +2838,19 @@ const MISSIONS=[
           return null;}},
       {time:100,late:'백 선배 차를 놓쳤습니다',   // 떠올라 쫓아가 위에서 덮쳐 세운다(낮게 들이받아도 된다)
         enter(m){if(!m.d.get||!m.d.fly)m.def.ph[1].enter(m,true);if(m.d.cover){scene.remove(m.d.cover);m.d.cover=null;}   // 이 구간부터 바로 시작해도 차 두 대를 갖춘다
-          radio('오 교감','점프 단추를 누르고 있으면 떠오릅니다. 백 선배 차 위로 날아가 덮쳐 세우세요!');$('#bossbar').hidden=false;$('#bossName').textContent='백 선배 차';},
+          radio('오 교감',TOUCH?'«떠오르기» 단추를 누르고 있으면 하늘로 뜹니다. 백 선배 차 위로 날아가 덮쳐 세우세요!':'Space 키를 누르고 있으면 하늘로 뜹니다. 백 선배 차 위로 날아가 덮쳐 세우세요!');$('#bossbar').hidden=false;$('#bossName').textContent='백 선배 차';},
         tick(m,dt){const c=m.d.get,f=m.d.fly;$('#bossf').style.width=Math.max(0,c.hp/c.maxHp*100)+'%';
           if(c.dead){if(!m.d.stop){m.d.stop=[c.x,c.z,c.yaw];c.ch.g.visible=false;const w=makeVehicle('suv',c.x,c.z,c.yaw,'#16181B');w.dead=true;w.hp=0;w.tmp=true;burst(c.x,1.5,c.z,'#9A9CA3',18,6);}
             m.text='백 선배 차가 멈췄습니다';m.blip=null;m.pt+=dt;return m.pt>1.2?'next':null;}
           m.blip=[c.x,c.z];
           if(P.veh===f){const al=f.alt||0;
             if(al>.6&&al<5&&(f.vy||0)<-.5&&hyp(f.x-c.x,f.z-c.z)<3.3&&!(c.slamT>S.t)){c.slamT=S.t+.9;hurtVillain(c,90,sin(c.yaw),cos(c.yaw),0);c.cur=Math.min(c.cur,4);f.vy=8;S.shake=Math.max(S.shake,.5);sfx.crash();burst(c.x,2,c.z,'#D7DADD',14,6);say(c.x,c.z,pick(['으악, 지붕이!','미쳤어? 위에서 오다니!','차 찌그러진다!']),1.3,3,'boss');}   // 위에서 내려앉아 지붕을 누른다
-            m.text=(al>1.2?'백 선배 차 위에서 단추를 떼고 내려앉아 덮치세요':'점프 단추를 누르고 있으면 떠올라 쫓아갑니다')+' · 버티는 힘 '+Math.max(0,Math.ceil(c.hp/c.maxHp*100))+'%';}
+            const UP=TOUCH?'«떠오르기» 단추':'Space 키';m.text=(al>1.2?'백 선배 차 위에서 '+UP+'를 떼고 내려앉아 덮치세요':UP+'를 누르고 있으면 떠올라 쫓아갑니다')+' · 버티는 힘 '+Math.max(0,Math.ceil(c.hp/c.maxHp*100))+'%';}
           else m.text='나는 차에 다시 올라타 쫓아가세요 · 버티는 힘 '+Math.max(0,Math.ceil(c.hp/c.maxHp*100))+'%';
           return null;}},
-      {ck:1,at:[0,112],   // 부서진 차에서 내린 백 선배와 마지막 싸움(체력은 절반에서 이어서)
+      {ck:1,at:[0,112],   // 부서진 차에서 내린 백 선배와 마지막 싸움(체력은 달아날 때 남은 만큼에서 이어서)
         enter(m,re){const s=re||!m.d.stop?[0,124]:m.d.stop,p=freeSpot(s[0]+cos(s[2]||0)*3.4,s[1]-sin(s[2]||0)*3.4,1.5);
-          const b=spawnVillain('boss',p.x,p.z,{mission:true,alert:true,sum:1,pi:0,fled:2,cd:1.6});b.hp=Math.round(b.maxHp*.5);m.v.push(b);m.d.boss=b;m.d.drop=null;$('#bossbar').hidden=false;$('#bossName').textContent=b.T.name;burst(p.x,1,p.z,'#F4F1EA',8,4);
+          const b=spawnVillain('boss',p.x,p.z,{mission:true,alert:true,sum:1,pi:0,fled:2,cd:1.6});b.hp=Math.round(m.d.bhp||b.maxHp*.5);m.v.push(b);m.d.boss=b;m.d.drop=null;$('#bossbar').hidden=false;$('#bossName').textContent=b.T.name;burst(p.x,1,p.z,'#F4F1EA',8,4);
           radio('백 선배','차까지 부숴? 좋아, 끝을 보자!');radio('오 교감','차가 멈췄습니다! 백 선배가 내립니다. 이번엔 끝내세요!',2.6);},
         tick(m,dt){const b=m.d.boss;if(b.dead&&!m.d.drop)m.d.drop=[b.x,b.z];return fightTick(m,dt,P.veh?'땅에 내려앉아 차에서 내린 뒤 백 선배를 혼내 주세요':'백 선배를 혼내 주세요');}},
       {ck:1,at:[0,118],time:75,late:'하교 종이 울리기 전에 장부를 못 가져왔습니다',
@@ -3423,8 +3425,8 @@ if(TOUCH){
 }
 
 // ───────── 첫 화면 ─────────
-$('#keys').innerHTML=(TOUCH?[['왼쪽 화면','끌어서 이동. 끝까지 밀면 달립니다'],['오른쪽 화면','끌어서 시점 돌리기. 큰 단추를 누른 채 끌어도 돌아갑니다'],['큰 단추','가까운 학생 일진은 붙잡고(연달아 눌러 버티는 힘을 뺍니다) 어른 배후는 주먹·발차기, 멀리 있으면 공을 던집니다. 단추 글자가 그때그때 바뀝니다'],['피하기','가는 쪽으로 몸을 날립니다. 그동안은 맞지 않습니다'],['레이더','누르면 큰 지도가 열립니다. 지금 갈 곳과 가는 길이 보입니다'],['호루라기','둘레의 적을 잠깐 멈춥니다'],['점프','종소리 충격파를 넘습니다'],['피구공 · 물풍선','던질 것 바꾸기'],['주황 단추','탈것 타고 내리기. 문 앞에서는 들어가기, 학생 옆에서는 말 걸기, 멈춘 차 옆에서는 차 빌리기로 바뀝니다'],['탈것에서','왼쪽 화면으로 운전합니다. 점프는 브레이크, 피하기는 경적으로 바뀌고, 속도 숫자를 누르면 라디오 채널이 바뀝니다']]
-  :[['W A S D','이동 · 탈것 운전'],['마우스','시점 (방향키로도 돌릴 수 있습니다)'],['클릭 · J','학생 일진은 붙잡기(연달아 눌러 버티는 힘을 뺍니다), 어른 배후는 주먹·발차기(잽 → 스트레이트 → 돌려차기). 가까운 쪽으로 알아서 붙습니다'],['마우스 오른쪽 · C','누르고 있으면 겨눕니다. 겨눈 채 클릭하면 가운데 점으로 던집니다 (탈것에서는 그냥 클릭)'],['G','겨누지 않고 가운데 점으로 바로 던지기'],['Q','피하기. 가는 쪽으로 몸을 날리고 그동안은 맞지 않습니다'],['M','큰 지도. 지금 갈 곳과 가는 길이 보입니다'],['Tab','누르고 있으면 무기 바퀴. 마우스를 민 쪽이 골라집니다'],['1 · 2 · 3','던질 것 바꾸기: 피구공 · 물풍선 · 호루라기'],['E','호루라기. 둘레의 적을 잠깐 멈춥니다'],['F','탈것 타고 내리기 · 길 가는 차 빌리기 · 방 드나들기 · 말 걸기 · 붙잡기 · 매점'],['R · H','차 라디오 채널 바꾸기 · 경적'],['V · C','시점 거리 바꾸기 · 차 안에서 뒤 보기'],['Enter','임무가 끝나면 다음 임무 바로 시작'],['Shift','달리기'],['Space','점프 · 탈것 급제동'],['Esc · P','멈춤']])
+$('#keys').innerHTML=(TOUCH?[['왼쪽 화면','끌어서 이동. 끝까지 밀면 달립니다'],['오른쪽 화면','끌어서 시점 돌리기. 큰 단추를 누른 채 끌어도 돌아갑니다'],['큰 단추','가까운 학생 일진은 붙잡고(연달아 눌러 버티는 힘을 뺍니다) 어른 배후는 주먹·발차기, 멀리 있으면 공을 던집니다. 단추 글자가 그때그때 바뀝니다'],['피하기','가는 쪽으로 몸을 날립니다. 그동안은 맞지 않습니다'],['레이더','누르면 큰 지도가 열립니다. 지금 갈 곳과 가는 길이 보입니다'],['호루라기','둘레의 적을 잠깐 멈춥니다'],['점프','종소리 충격파를 넘습니다'],['피구공 · 물풍선','던질 것 바꾸기'],['주황 단추','탈것 타고 내리기. 문 앞에서는 들어가기, 학생 옆에서는 말 걸기, 멈춘 차 옆에서는 차 빌리기로 바뀝니다'],['탈것에서','왼쪽 화면으로 운전합니다. 점프는 브레이크(나는 차에서는 떠오르기), 피하기는 경적으로 바뀌고, 속도 숫자를 누르면 라디오 채널이 바뀝니다']]
+  :[['W A S D','이동 · 탈것 운전'],['마우스','시점 (방향키로도 돌릴 수 있습니다)'],['클릭 · J','학생 일진은 붙잡기(연달아 눌러 버티는 힘을 뺍니다), 어른 배후는 주먹·발차기(잽 → 스트레이트 → 돌려차기). 가까운 쪽으로 알아서 붙습니다'],['마우스 오른쪽 · C','누르고 있으면 겨눕니다. 겨눈 채 클릭하면 가운데 점으로 던집니다 (탈것에서는 그냥 클릭)'],['G','겨누지 않고 가운데 점으로 바로 던지기'],['Q','피하기. 가는 쪽으로 몸을 날리고 그동안은 맞지 않습니다'],['M','큰 지도. 지금 갈 곳과 가는 길이 보입니다'],['Tab','누르고 있으면 무기 바퀴. 마우스를 민 쪽이 골라집니다'],['1 · 2 · 3','던질 것 바꾸기: 피구공 · 물풍선 · 호루라기'],['E','호루라기. 둘레의 적을 잠깐 멈춥니다'],['F','탈것 타고 내리기 · 길 가는 차 빌리기 · 방 드나들기 · 말 걸기 · 붙잡기 · 매점'],['R · H','차 라디오 채널 바꾸기 · 경적'],['V · C','시점 거리 바꾸기 · 차 안에서 뒤 보기'],['Enter','임무가 끝나면 다음 임무 바로 시작'],['Shift','달리기'],['Space','점프 · 탈것 급제동 · 나는 차 떠오르기'],['Esc · P','멈춤']])
   .map(r=>'<b>'+r[0]+'</b><span>'+r[1]+'</span>').join('');
 $('#titleHint').textContent=TOUCH?'가로 화면으로 합니다. 조작은 «조작법»에 있습니다.':'WASD 이동 · 마우스 시점 · 클릭 붙잡기·주먹 · 오른쪽 단추로 겨누고 클릭하면 던지기 · Q 피하기 · Tab 무기 · F 타기·차 빌리기·들어가기·말 걸기 · 차 안에서 R 라디오';
 {const im=new Image();im.onload=()=>{$('#title').style.backgroundImage='url(img/title5.jpg?v=1)';};im.src='img/title5.jpg?v=1';}
