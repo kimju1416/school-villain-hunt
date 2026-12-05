@@ -1418,7 +1418,7 @@ function fist(k,amt){if(!k||k.fistA===amt)return;k.fistA=amt;for(const f of k.fi
 function skApply(k,b,tot,ancInv){const r=k.rest.get(b);b.quaternion.copy(r.pInv);if(ancInv)b.quaternion.multiply(ancInv);b.quaternion.multiply(tot).multiply(r.q);}
 const QP=[];for(let i=0;i<64;i++)QP.push(new THREE.Quaternion());let qpi=0;   // poseSk는 사람마다 매 프레임 불려 사원수를 새로 만들지 않고 돌려 쓴다 (폰에서 쓰레기 치우기로 멈칫하지 않게)
 const qn=()=>QP[qpi++&63].identity(),qx=a=>QP[qpi++&63].setFromAxisAngle(AX,a),qy=a=>QP[qpi++&63].setFromAxisAngle(AY,a),qz=a=>QP[qpi++&63].setFromAxisAngle(AZ,a),qc=q=>QP[qpi++&63].copy(q);
-function poseSk(ch,t,amt,act,sit,tw=0,fx){qpi=0;   // fx: 싸움 자세. 팔 a(든 각)·e(팔꿈치)·s(옆으로 휘두름), 다리 l(든 각)·k(무릎)·y(옆으로 돌림), 허리 ln 숙임·tw 비틂·rl 옆 기울임, st 발을 앞뒤로 벌린 자세
+function poseSk(ch,t,amt,act,sit,tw=0,fx){qpi=0;   // fx: 싸움 자세. 팔 a(든 각)·e(팔꿈치)·s(옆으로 휘두름), 다리 l(든 각)·k(무릎)·y(옆으로 돌림)·r(허벅지를 제 축으로 굴림 — 돌려차기에서 무릎 굽는 면을 눕힌다), 허리 ln 숙임·tw 비틂·rl 옆 기울임, st 발을 앞뒤로 벌린 자세
   const k=ch.sk,s=sin(t)*amt,c=cos(t)*amt,bend=.22-amt*amt*1.5,idl=amt<.03&&!act&&!sit&&!fx?1:0,it=idl?S.t*1.4+(ch.ph||(ch.ph=Math.random()*9)):0;   // idl: 가만히 서 있을 때의 숨·흔들림   // 쉬는 자세의 아래팔이 이미 앞으로 굽어 있어 그만큼 펴 준다. 달릴수록 팔꿈치를 접는다
   const sp=sit?qn():fx?qx(fx.ln||0).multiply(qz(fx.rl||0)).multiply(qy(fx.tw||0)):qx(amt*.24+(tw>0?tw*.3:0)+idl*sin(it)*.022).multiply(qy(act?tw:s*.2+idl*sin(it*.41)*.09)),spI=qc(sp).invert();
   const gaitL=!sit&&!(fx&&(fx.lL!==undefined||fx.lR!==undefined));   // 두 다리 모두 걸음 공식으로 움직이는 때
@@ -1435,7 +1435,7 @@ function poseSk(ch,t,amt,act,sit,tw=0,fx){qpi=0;   // fx: 싸움 자세. 팔 a(�
     skApply(k,k['ar'+key],at,spI);skApply(k,k['el'+key],a.multiply(qx(fx?fx['e'+key]:thr?-.3-Math.max(0,act-2.2)*1.1:bend)).multiply(k['da'+key]),qc(at).invert());
     const own=fx&&fx['l'+key]!==undefined;let tA=0,kA=0;   // tA: 허벅지 각(+면 뒤로), kA: 무릎 굽힘
     if(sit)kA=1.4;else if(own)kA=fx['k'+key];else{legPh(key==='L'?t:t+PI,amt);tA=LP[0]-sg*.26*stK;kA=LP[1]+.28*stK;}
-    const th=sit?qx(-1.45):own?qy(fx['y'+key]||0).multiply(qx(-fx['l'+key])):qx(tA),tt=qc(th).multiply(k['dl'+key]);
+    const th=sit?qx(-1.45):own?qy(fx['y'+key]||0).multiply(qx(-fx['l'+key])).multiply(qy(fx['r'+key]||0)):qx(tA),tt=qc(th).multiply(k['dl'+key]);
     skApply(k,k['th'+key],tt,null);
     const kq=th.multiply(qx(kA)),kt=qc(kq).multiply(k['dl'+key]);skApply(k,k['kn'+key],kt,qc(tt).invert());
     const ft=k['ft'+key];if(ft){let ph=0;   // 발목: 앞발은 뒤꿈치로 딛고, 디딘 발은 땅에 평평하게, 뒷발은 발끝으로 차고 나간다
@@ -2159,21 +2159,22 @@ const smo=x=>x*x*(3-2*x),eout=x=>1-(1-x)*(1-x)*(1-x),phs=(t,a,b)=>clamp((t-a)/(b
 let FPO=null;   // 시험용: 자세를 바꿔 끼워 찍어 볼 때만 쓴다(__g.fpo)
 function fightPose(){if(FPO)return typeof FPO==='function'?FPO():FPO;
   if(P.rollT>0)return{aL:1.25,eL:-1.9,sL:-.3,aR:1.25,eR:-1.9,sR:.3,lL:1.75,kL:2.3,lR:1.75,kR:2.3,ln:.55,tw:0};   // 구를 때는 웅크린다
-  const G={st:1,aL:1,eL:-2.15,sL:-.5,aR:.85,eR:-2.35,sR:.6,ln:.14,tw:-.3,rl:0,dy:-.06,fw:0,ry:0};   // 권투 자세: 팔꿈치를 몸 앞으로 모으고 두 주먹은 턱 앞에 (12-04: 전에는 주먹이 어깨 너비로 벌어져 손 든 사람처럼 보였다)
+  const G={st:1,aL:.7,eL:-2,sL:-1.2,aR:.6,eR:-2.1,sR:1.2,ln:.14,tw:-.3,rl:0,dy:-.06,fw:0,ry:0};   // 권투 자세: 팔꿈치를 갈비 앞으로 모으고 두 주먹은 턱 앞에 붙인다 (12-05: 전에는 주먹이 귀 옆에 올라가 «손 든» 사람처럼 보였다 — 앞·옆·사선에서 찍어 맞춤)
   if(P.mT<0)return S.t<P.mNext?G:null;
   const M=MEL[P.mI],t=P.mT,w=t<M.h*.5?sin(PI*t/(M.h*.5)):0,dn=eout(phs(t,M.h+.035,Math.min(M.d,M.h+.2))),e=smo(phs(t,M.h*.3,M.h))*(1-dn);   // w: 치기 전 살짝 감기 · e: 맞는 순간에 다 뻗고, 잠깐 멈췄다 빠르게 거둔다
   if(P.mStu){   // 학생은 때리지 않는다: 한 손, 다른 손, 두 손으로 어깨를 잡아 세운다
-    if(P.mI!==1){G.aR=lerp(.85,1.42,e);G.eR=lerp(-2.35,-.3,e);G.sR=.6*(1-e);}if(P.mI!==0){G.aL=lerp(1,1.42,e);G.eL=lerp(-2.15,-.3,e);G.sL=-.5*(1-e);}G.ln=.14+.12*e;G.tw=-.3*(1-e);G.fw=.12*e;return G;}
-  if(P.mI===0){   // 잽: 앞 어깨를 밀어 넣으며 앞손을 턱 높이로 곧게. 몸통이 돌아간 만큼 팔을 되돌려 주먹은 늘 정면으로 나간다
-    G.tw=lerp(-.3,-.55,e)+.1*w;G.aL=lerp(1,1.27,e)-.12*w;G.eL=lerp(-2.15,-.05,e);G.sL=lerp(-.5,-G.tw*.85,e);G.ln=.14+.08*e;G.fw=.16*e;G.dy=-.06-.02*e;G.lL=.3+.1*e;G.kL=.3+.14*e;G.lR=-.28;G.kR=.3+.08*e;}
-  else if(P.mI===1){   // 스트레이트: 살짝 감았다가 허리를 돌리며 뒷손을 뻗고, 앞손은 뺨으로 당긴다. 뒷발은 뒤꿈치를 들고 따라 들어온다
-    G.tw=lerp(-.3,.6,e)-.22*w;G.aR=lerp(.85,1.27,e)-.1*w;G.eR=lerp(-2.35,-.04,e);G.sR=lerp(.6,-G.tw*.9,e);G.ln=.14+.16*e;G.rl=-.07*e;G.fw=.28*e;G.dy=-.06-.05*e;
-    G.aL=lerp(1,.9,e);G.eL=lerp(-2.15,-2.35,e);G.sL=lerp(-.5,-.75,e);G.lL=.3+.12*e;G.kL=.3+.22*e;G.lR=-.28-.1*e;G.kR=.3+.3*e;}
-  else{   // 돌려차기: 무릎을 접어 올리고(c) → 펴며 돌려 차고(x) → 다시 접어 내린다(r). 앞손은 얼굴을 지키고 뒷팔은 뒤로 내려 균형을 잡는다
+    if(P.mI!==1){G.aR=lerp(.6,1.42,e);G.eR=lerp(-2.1,-.3,e);G.sR=1.2*(1-e);}if(P.mI!==0){G.aL=lerp(.7,1.42,e);G.eL=lerp(-2,-.3,e);G.sL=-1.2*(1-e);}G.ln=.14+.12*e;G.tw=-.3*(1-e);G.fw=.12*e;return G;}
+  if(P.mI===0){   // 잽: 앞 어깨를 밀어 넣으며 앞손을 어깨 높이로 곧게. 몸통이 돌아간 만큼 팔을 되돌려 주먹은 늘 정면으로 나간다. 뒷손은 턱에 붙여 둔다
+    G.tw=lerp(-.3,-.55,e)+.1*w;G.aL=lerp(.7,1.5,e)-.12*w;G.eL=lerp(-2,-.05,e);G.sL=lerp(-1.2,-G.tw*.85,e);G.ln=.14+.06*e;G.fw=.16*e;G.dy=-.06-.02*e;G.lL=.3+.1*e;G.kL=.3+.14*e;G.lR=-.28;G.kR=.3+.08*e;}
+  else if(P.mI===1){   // 스트레이트: 살짝 감았다가 허리를 돌리며 뒷손을 어깨 높이로 뻗고, 앞손은 턱으로 당긴다(높이 들면 손 흔드는 것처럼 보인다). 뒷발은 뒤꿈치를 들고 따라 들어온다
+    G.tw=lerp(-.3,.6,e)-.22*w;G.aR=lerp(.6,1.5,e)-.1*w;G.eR=lerp(-2.1,-.04,e);G.sR=lerp(1.2,-G.tw*.9,e);G.ln=.14+.1*e;G.rl=-.07*e;G.fw=.22*e;G.dy=-.06-.04*e;
+    G.aL=lerp(.7,.5,e);G.eL=lerp(-2,-2.2,e);G.sL=lerp(-1.2,-.7,e);G.lL=.3+.12*e;G.kL=.3+.2*e;G.lR=-.28-.08*e;G.kR=.3+.25*e;}
+  else{   // 돌려차기: 디딘 발로 몸을 돌리며 무릎을 옆으로 접어 올리고(c, 허벅지를 굴려 정강이를 눕힌다) → 무릎을 펴며 차고(x) → 다시 접어 내린다(r)
+    // 12-05: 전에는 몸을 뒤로 젖힌 채 무릎을 앞으로 들어 «의자에 앉는» 것처럼 보였다. 상체는 차는 반대쪽으로 기울고, 앞손은 턱을 지키고 뒷팔은 내려 균형을 잡는다
     const c=smo(phs(t,0,M.h*.55)),x=eout(phs(t,M.h*.55,M.h)),r=smo(phs(t,M.h+.04,M.d)),kk=c*(1-r);
-    G.lR=lerp(lerp(-.28,1.2+.32*x,c),-.28,r);G.kR=r>0?lerp(.06,.3,r)+sin(r*PI)*1.25:x>0?lerp(2,.06,x):lerp(.3,2,c);G.yR=lerp(lerp(0,-1.05,c)+.55*x,0,r);G.ry=lerp(.6*c+.15*x,0,r);
-    G.lL=lerp(.3,0,kk);G.kL=lerp(.3,.2,kk);G.dy=-.06+.05*kk;G.fw=.1*kk;G.ln=.14-.42*kk;G.rl=-.2*kk;G.tw=lerp(-.3,-.55,kk);
-    G.aL=lerp(1,.9,kk);G.eL=lerp(-2.15,-1.9,kk);G.sL=lerp(-.5,-.2,kk);G.aR=lerp(.85,.25,kk);G.eR=lerp(-2.35,-1,kk);G.sR=lerp(.6,-.5,kk);}
+    G.lR=lerp(lerp(-.28,1.4,c)+.05*x,-.28,r);G.kR=r>0?lerp(.08,.3,r)+sin(r*PI)*1.6:x>0?lerp(2.1,.08,x):lerp(.3,2.1,c);G.yR=-1.4*kk;G.rR=1.5*kk;G.ry=lerp(1.1*c+.2*x,0,r);
+    G.lL=lerp(.3,0,kk);G.kL=lerp(.3,.18,kk);G.dy=-.06+.03*kk;G.fw=.1*kk;G.ln=lerp(.14,lerp(.05,-.1,x),kk);G.rl=-(.3+.15*x)*kk;
+    G.aL=lerp(.7,.7,kk);G.eL=-2;G.sL=-1.2;G.aR=lerp(.6,.3,kk);G.eR=lerp(-2.1,-1.2,kk);G.sR=lerp(1.2,.3,kk);}
   return G;
 }
 // 발차기가 지나간 자리에 잠깐 남는 흰 호
@@ -3433,7 +3434,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 // 검사용 손잡이. 내 컴퓨터에서 띄웠을 때만 연다
-if(/^(localhost|127\.0\.0\.1|)$/.test(location.hostname))window.__g={get q(){return qLv;},FOOT,lowerQ,applyDay,spawnVillain,MUS,get dayK(){return dayK;},melee,dodge,MEL,setPhase,CARRY,get ev(){return ev;},set evCd(v){evCd=v;},chasers,route,jack,NODE,RIDES,clearChasers,showPass,carHurt,sendBack,get ride(){return ride;},get gps(){return gps;},set rideCd(v){rideCd=v;},renderer,scene,S,P,get save(){return save;},villains,vehicles,students,enforcers,MISSIONS,startMission,endMission,hurtVillain,boxes,inSolid,LOST,projs,coins,rings,traffic,aimPt,cam(y,p){camYaw=y;if(p!==undefined)camPitch=p;},aim(v){aimHeld=!!v;},fx(v){if(v!==undefined)fxOn=!!v&&!!composer;return fxOn;},sky,sun,get aimK(){return aimK;},get cine(){return cine;},get target(){return target;},openWheel,closeWheel,wheelMove,openBrief,closeBrief,endIntro,quickNext,radioQ,begin:beginMission,goRoom,ROOMS,props,bubbles,step(n,dt=.033){for(let i=0;i<n&&S.mode==='play';i++)simStep(dt);},tryThrow,camera,playScene,skipIntro,bossCard,SCN,poseChar,key,joy,makeChar,getCu,isCU,FACE,updateCard,updateTalk,faceLight,FIMG,set fpo(v){FPO=v;},chars:()=>chars};
+if(/^(localhost|127\.0\.0\.1|)$/.test(location.hostname))window.__g={get q(){return qLv;},set fpo(v){FPO=v;},FOOT,lowerQ,applyDay,spawnVillain,MUS,get dayK(){return dayK;},melee,dodge,MEL,setPhase,CARRY,get ev(){return ev;},set evCd(v){evCd=v;},chasers,route,jack,NODE,RIDES,clearChasers,showPass,carHurt,sendBack,get ride(){return ride;},get gps(){return gps;},set rideCd(v){rideCd=v;},renderer,scene,S,P,get save(){return save;},villains,vehicles,students,enforcers,MISSIONS,startMission,endMission,hurtVillain,boxes,inSolid,LOST,projs,coins,rings,traffic,aimPt,cam(y,p){camYaw=y;if(p!==undefined)camPitch=p;},aim(v){aimHeld=!!v;},fx(v){if(v!==undefined)fxOn=!!v&&!!composer;return fxOn;},sky,sun,get aimK(){return aimK;},get cine(){return cine;},get target(){return target;},openWheel,closeWheel,wheelMove,openBrief,closeBrief,endIntro,quickNext,radioQ,begin:beginMission,goRoom,ROOMS,props,bubbles,step(n,dt=.033){for(let i=0;i<n&&S.mode==='play';i++)simStep(dt);},tryThrow,camera,playScene,skipIntro,bossCard,SCN,poseChar,key,joy,makeChar,getCu,isCU,FACE,updateCard,updateTalk,faceLight,FIMG,set fpo(v){FPO=v;},chars:()=>chars};
 
 </script>
 </body>
