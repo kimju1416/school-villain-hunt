@@ -248,7 +248,7 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
 .touch #place small{font-size:11px}
 #cineImg{position:absolute;inset:0;background:#07080a center 22%/cover no-repeat;opacity:0;transition:opacity .9s}
 #cine.pic #cineImg{opacity:1}
-#cineVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 22%;opacity:0;transition:opacity .4s}
+#cineVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 22%;opacity:.01;transition:opacity .4s}
 #cine.on.pic i.t{transform:translateY(-100%)}#cine.on.pic i.b{transform:translateY(100%)}   /* 실사 장면 동안은 위아래 검은 띠를 걷어 화면을 다 쓴다(폰 가로는 띠가 머리를 가렸다). 현장으로 넘어가면 띠가 다시 내려온다 */
 /* 낮은 가로 화면(폰): 첫 화면·창을 낮은 높이에 맞춘다 */
 @media (max-height:480px) and (orientation:landscape){
@@ -752,6 +752,7 @@ flat(76,100,42,58,'#7A5E42',1,'#6F5A44');                  // 텃밭
 for(let x=-60;x<=56;x+=8){flat(x,x+3.5,-42.15,-41.85,'#E9C84B',2);flat(x,x+3.5,65.85,66.15,'#E9C84B',2);}
 for(let z=-34;z<=58;z+=8){flat(-62.15,-61.85,z,z+3.5,'#E9C84B',2);flat(57.85,58.15,z,z+3.5,'#E9C84B',2);}
 for(let i=0;i<7;i++)flat(-112,-104,3+i*7-.1,3+i*7+.1,'#EDEBE6',2);
+for(const z of[3,10,17,31,38,45])flat(-80,-72,z-.1,z+.1,'#EDEBE6',2);   // 오른쪽 줄 주차 칸 (가운데 z 17~31은 입구 길이라 비운다)
 { // 트랙과 경기장 선
   const tr=new THREE.Mesh(new THREE.RingGeometry(.8,1,72),texMat('track','#B6573F',31,18,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8},'#D6CAC4'));
   tr.rotation.x=-PI/2;tr.scale.set(47,27,1);tr.position.set(0,.02,25);tr.receiveShadow=true;scene.add(tr);
@@ -1486,7 +1487,10 @@ const PRINTX={'달아나는 학생은 쫓아가 붙잡으세요. 호루라기를
   '그 학생을 보건실로 데려다주세요. 상담 선생님도 불러 뒀습니다.':'그 학생을 보건실로 데려다주시겠습니까? 상담 선생님도 불러 두었습니다.',
   '트럭이 섰습니다! 운전하던 형을 혼내 주고, 트럭을 몰아 급식실 앞에 세우세요.':'트럭이 섰습니다! 운전하던 기사를 붙잡으시고, 트럭은 급식실 앞에 세워 주십시오.',
   '장부가 떨어졌습니다! 백 선배가 부른 애들이 노립니다. 종 치고 애들이 쏟아져 나오기 전에 교무실로!':'장부가 떨어졌습니다! 백 선배가 부른 애들이 노립니다. 종 치고 애들이 쏟아져 나오기 전에 교무실로 가져가 주십시오!',
-  '백 선배가 정문 밖으로 달아납니다! 놓치지 마세요.':'백 선배가 정문 밖으로 달아납니다! 놓치시면 안 됩니다.',
+  '백 선배가 교직원 주차장 쪽으로 달아납니다! 차를 대 놨나 봅니다.':'백 선배가 교직원 주차장 쪽으로 달아납니다! 차를 대 둔 모양입니다.',
+  '주차장 맨 안쪽에 과학부가 시험하던 나는 차가 덮개를 쓰고 있습니다. 그걸 타고 쫓으세요!':'주차장 맨 안쪽에 과학부가 시험하던 나는 차가 덮개를 쓰고 있습니다. 그 차로 쫓아가 주십시오!',
+  '점프 단추를 누르고 있으면 떠오릅니다. 백 선배 차 위로 날아가 덮쳐 세우세요!':'점프 단추를 누르고 계시면 떠오릅니다. 백 선배 차 위로 날아가 덮쳐 세워 주십시오!',
+  '차가 멈췄습니다! 백 선배가 내립니다. 이번엔 끝내세요!':'차가 멈췄습니다! 백 선배가 내립니다. 이번에는 꼭 붙잡아 주십시오!',
   '자습 중입니다. 뒤에서 조용히 걸어가 한 명씩 붙잡으세요.':'자습 중입니다. 뒤에서 조용히 다가가 한 명씩 붙잡아 주십시오.',
   '2학년 3반 뒷자리에서 판이 섰답니다. 교실 앞에서 봅시다.':'2학년 3반 뒷자리에서 판이 섰답니다. 교실 앞에서 기다리겠습니다.',
   '급식 납품 트럭에 수상한 상자가 실린답니다. 영양 선생님이 주차장 쪽에 계십니다!':'급식 납품 트럭에 수상한 상자가 실린답니다. 영양 선생님이 주차장 쪽에 계십니다. 가 보시겠습니까?',
@@ -1660,11 +1664,12 @@ function vehicleMesh(type,c1='#E9E7E2',c2='#EDEBE6',gang=false){
   if(type==='fly'){g.rotation.order='YXZ';g.userData.jet=[];for(const sx of[-1,1])for(const z of[-.6,.55]){const j=new THREE.Mesh(GEO.jet||(GEO.jet=new THREE.ConeGeometry(.15,1,10)),JET);j.rotation.x=PI;j.position.set(sx*.62,-.35,z);j.visible=false;g.add(j);g.userData.jet.push(j);}}   // 떠오를 때 바닥 분사구에서 뿜는 공기
   scene.add(g);return g;
 }
+const FLYP=[-107,20.5];
 function makeVehicle(type,x,z,yaw,c1,c2){const T=VEH[type],g=vehicleMesh(type,c1,c2),v={type,T,g,x,z,yaw,speed:0,r:T.r,hr:T.hitR,hp:100};g.position.set(x,0,z);g.rotation.y=yaw;vehicles.push(v);return v;}
 makeVehicle('car',-107,6.5,PI/2,'#C9CDD2');makeVehicle('suv',-107,13.5,PI/2,'#2F3B49');makeVehicle('car',-107,27.5,PI/2,'#8E2F2A');makeVehicle('car',-107,34.5,PI/2,'#EDEBE6');makeVehicle('suv',-107,41.5,PI/2,'#3F5A46');
-makeVehicle('car',-52,-44,PI/2,'#1E2126');makeVehicle('car',22,68,-PI/2,'#B58B2A');makeVehicle('suv',-74,-27,0,'#C9CDD2');
-makeVehicle('cart',-80,22,PI/2);makeVehicle('cart',12,76,PI);makeVehicle('kick',16,-50,PI/2);makeVehicle('kick',68,-24,0);makeVehicle('kick',84,-63.5,PI/2);makeVehicle('kick',-8,73,PI);makeVehicle('truck',-100,-27,PI/2);
-makeVehicle('pick',-107,48.5,PI/2,'#AEB4BA');makeVehicle('fly',-14,80,PI/2,'#B3262B');
+makeVehicle('car',-76,6.5,-PI/2,'#1E2126');makeVehicle('car',-76,13.5,-PI/2,'#B58B2A');makeVehicle('suv',-76,34.5,-PI/2,'#C9CDD2');makeVehicle('car',-76,41.5,-PI/2,'#2F3B49');   // 12-05: 승용차는 모두 주차장 칸에 세운다(운동장·본관 앞에 있으면 어색하다)
+makeVehicle('cart',-92,47,PI/2);makeVehicle('cart',12,76,PI);makeVehicle('kick',16,-50,PI/2);makeVehicle('kick',68,-24,0);makeVehicle('kick',84,-63.5,PI/2);makeVehicle('kick',-8,73,PI);makeVehicle('truck',-100,-27,PI/2);
+makeVehicle('pick',-107,48.5,PI/2,'#AEB4BA');makeVehicle('fly',FLYP[0],FLYP[1],PI/2,'#B3262B');   // 나는 차는 주차장 맨 안쪽 빈칸에 (5번 임무에서 덮개를 벗기고 탄다)
 makeVehicle('car',36,106.6,PI/2,'#3F5A46');makeVehicle('suv',-70,-106.6,-PI/2,'#8E2F2A');makeVehicle('kick',143,40,0);makeVehicle('car',183.4,-60,0,'#C9CDD2');makeVehicle('cart',-150,120,0);
 // 학교 밖 길을 도는 차들. 안쪽 차로와 바깥 차로가 서로 반대로 돈다. 앞이 막히면 서고, 부딪히면 밀려나지 않는다
 const traffic=[];
@@ -1899,7 +1904,7 @@ const VT={   // student가 붙은 쪽은 학생이다. 때리지 않고 붙잡�
 };
 function spawnVillain(kind,x,z,o={}){
   const T=VT[kind];
-  const ch=kind==='truck'?{g:vehicleMesh('truck','#23302E','#1E8C7A',false),L:null,s:1}:makeChar({...LOOK[T.look](),scale:T.scale});
+  const ch=kind==='truck'?{g:o.car?vehicleMesh('suv',o.car,undefined,false):vehicleMesh('truck','#23302E','#1E8C7A',false),L:null,s:1}:makeChar({...LOOK[T.look](),scale:T.scale});
   const v=Object.assign({kind,T,ch,x,z,px:x,pz:z,pvx:0,pvz:0,y:0,vy:0,yaw:rand(0,6.28),hp:T.hp,maxHp:T.hp,r:T.r,state:'idle',st:rand(1,3),cd:rand(.6,1.6),
     stun:0,dead:false,deadT:0,vx:0,vz:0,walkT:rand(0,6),hx:x,hz:z,tx:x,tz:z,flash:0,ramCd:0,alert:false,act:0,spd:0,mission:false},o);
   villains.push(v);placeVillain(v,.016);return v;
@@ -2014,9 +2019,10 @@ const AI={
   },
   boss(v,dt){
     if(v.mole||v.run){AI.grunt(v,dt);return;}
-    if(v.fled===1){const tz=v.z<93?94:127,fx=-v.x,fz=tz-v.z;
-      if(tz===127&&hyp(fx,fz)<2.5){v.fled=2;v.state='idle';v.cd=.8;radio('백 선배','여기까지 쫓아오다니. 끈질긴 선생이네.');}else{stepTo(v,fx,fz,12.5,dt);v.spd=1;}return;}
-    if(!v.fled&&v.hp<v.maxHp*.5){v.fled=1;v.state='idle';banner('백 선배가 달아난다','정문 밖으로 쫓아가세요',2,'bad');radio('오 교감','백 선배가 정문 밖으로 달아납니다! 놓치지 마세요.');return;}
+    if(v.fled===1){const w=FLEE_B[v.fw||0],fx=w[0]-v.x,fz=w[1]-v.z;   // 주차장에 대 둔 차까지 뛴다
+      if(hyp(fx,fz)<2.5){if((v.fw||0)<FLEE_B.length-1)v.fw=(v.fw||0)+1;else{v.fled=3;v.state='idle';}}else{stepTo(v,fx,fz,12.5,dt);v.spd=1;}return;}
+    if(v.fled===3){v.spd=0;return;}
+    if(!v.fled&&v.hp<v.maxHp*.5){v.fled=1;v.fw=0;v.state='idle';banner('백 선배가 달아난다','주차장 쪽으로 쫓아가세요',2,'bad');radio('오 교감','백 선배가 교직원 주차장 쪽으로 달아납니다! 차를 대 놨나 봅니다.');return;}
     const dx=P.x-v.x,dz=P.z-v.z,d=hyp(dx,dz),ph2=v.hp<v.maxHp*.5,rest=ph2?1.1:1.7;
     if(v.sum<2&&v.hp<v.maxHp*(v.sum===0?.66:.33)){
       v.sum++;banner('부하 등장','',1.2);say(v.x,v.z,v.sum===1?'얘들아, 나와라!':v.kind==='boss'?'장부는 절대 못 준다!':'아직 안 끝났다!',2,v.T.h+.4,'boss');
@@ -2040,14 +2046,16 @@ const AI={
 };
 AI.chef=AI.faker=AI.loud=AI.boss;
 const LOOP=[[-62,66],[-5,66],[0,84],[0,99.5],[-130.5,99.5],[-130.5,-99.5],[130.5,-99.5],[130.5,99.5],[10,99.5]];   // 학교 안길 → 정문 → 둘레 길(4번부터 되풀이)
+const GETAWAY=[[-63,24],[-62,62],[-5,66],[0,84],[0,99.5],[-130.5,99.5],[-130.5,-99.5],[130.5,-99.5],[130.5,99.5],[10,99.5]];   // 백 선배 차: 주차장 → 안길 → 정문 → 둘레 길(5번부터 되풀이)
+const FLEE_B=[[0,66],[-62,66],[-62,24],[-86,21.6]];   // 백 선배가 주차장에 대 둔 차까지 뛰는 길
 function aiTruck(v,dt){
-  const w=LOOP[v.wp],dx=w[0]-v.x,dz=w[1]-v.z;if(hyp(dx,dz)<9)v.wp=v.wp+1>=LOOP.length?4:v.wp+1;
+  const RT=v.route||LOOP,w=RT[v.wp],dx=w[0]-v.x,dz=w[1]-v.z;if(hyp(dx,dz)<9)v.wp=v.wp+1>=RT.length?(v.rl??4):v.wp+1;
   const da=angDiff(Math.atan2(dx,dz),v.yaw);v.yaw+=clamp(da,-1.7*dt,1.7*dt);
   const want=Math.abs(da)>.5?7:v.T.speed;v.cur+=clamp(want-v.cur,-9*dt,5*dt);
   v.x+=sin(v.yaw)*v.cur*dt;v.z+=cos(v.yaw)*v.cur*dt;v.vx=v.vz=0;
   const dp=hyp(P.x-v.x,P.z-v.z);
   if(dp<v.r+P.r&&!P.veh)damagePlayer(15,v.x,v.z,12);
-  if(dp<24&&v.cd<=0){v.cd=2.2;throwTray(v.x,v.z,0,18,9,'pack');}
+  if(!v.noThrow&&dp<24&&v.cd<=0){v.cd=2.2;throwTray(v.x,v.z,0,18,9,'pack');}
   if(Math.random()<dt*8)burst(v.x-sin(v.yaw)*2.8,.3,v.z-cos(v.yaw)*2.8,'#9A9CA3',1,1.5);
 }
 const LAST={chef:'다신 안 팔게요...!',faker:'형님한테 혼난다...',loud:'폰은 돌려주세요...!',boss:'장부만은 안 돼...!'};   // 우두머리가 쓰러지며 하는 말
@@ -2175,22 +2183,22 @@ let FPO=null;const CPOSE={a:0,e:-.25,s:-.1,w:.3,dx:0,dy:-.09,dz:.02,ry:PI/2,tx:0
    // 시험용: 자세를 바꿔 끼워 찍어 볼 때만 쓴다(__g.fpo)
 function fightPose(){if(FPO)return typeof FPO==='function'?FPO():FPO;
   if(P.rollT>0)return{aL:1.25,eL:-1.9,sL:-.3,aR:1.25,eR:-1.9,sR:.3,lL:1.75,kL:2.3,lR:1.75,kR:2.3,ln:.55,tw:0};   // 구를 때는 웅크린다
-  const G={st:1,aL:.7,eL:-2,sL:-1.2,aR:.6,eR:-2.1,sR:1.2,ln:.14,tw:-.3,rl:0,dy:-.06,fw:0,ry:0};   // 권투 자세: 팔꿈치를 갈비 앞으로 모으고 두 주먹은 턱 앞에 붙인다 (12-05: 전에는 주먹이 귀 옆에 올라가 «손 든» 사람처럼 보였다 — 앞·옆·사선에서 찍어 맞춤)
+  const G={st:1,aL:.7,eL:-1.4,sL:-.5,aR:.65,eR:-1.45,sR:.5,ln:.14,tw:-.3,rl:0,dy:-.06,fw:0,ry:0};   // 권투 자세: 위팔은 앞으로 비스듬히, 팔뚝은 세워 두 주먹을 얼굴 앞에 모은다 (12-05 실측: 팔꿈치를 -2까지 접으면 주먹이 귀 옆으로 가 «손 든» 사람처럼 보였다 — 옆·앞·반대 옆에서 찍어 맞춤)
   if(P.mT<0)return S.t<P.mNext?G:null;
   const M=MEL[P.mI],t=P.mT,w=t<M.h*.5?sin(PI*t/(M.h*.5)):0,dn=eout(phs(t,M.h+.035,Math.min(M.d,M.h+.2))),e=smo(phs(t,M.h*.3,M.h))*(1-dn);   // w: 치기 전 살짝 감기 · e: 맞는 순간에 다 뻗고, 잠깐 멈췄다 빠르게 거둔다
   if(P.mStu){   // 학생은 때리지 않는다: 한 손, 다른 손, 두 손으로 어깨를 잡아 세운다
-    if(P.mI!==1){G.aR=lerp(.6,1.42,e);G.eR=lerp(-2.1,-.3,e);G.sR=1.2*(1-e);}if(P.mI!==0){G.aL=lerp(.7,1.42,e);G.eL=lerp(-2,-.3,e);G.sL=-1.2*(1-e);}G.ln=.14+.12*e;G.tw=-.3*(1-e);G.fw=.12*e;return G;}
-  if(P.mI===0){   // 잽: 앞 어깨를 밀어 넣으며 앞손을 어깨 높이로 곧게. 몸통이 돌아간 만큼 팔을 되돌려 주먹은 늘 정면으로 나간다. 뒷손은 턱에 붙여 둔다
-    G.tw=lerp(-.3,-.55,e)+.1*w;G.aL=lerp(.7,1.5,e)-.12*w;G.eL=lerp(-2,-.05,e);G.sL=lerp(-1.2,-G.tw*.85,e);G.ln=.14+.06*e;G.fw=.16*e;G.dy=-.06-.02*e;G.lL=.3+.1*e;G.kL=.3+.14*e;G.lR=-.28;G.kR=.3+.08*e;}
+    if(P.mI!==1){G.aR=lerp(.65,1.05,e);G.eR=lerp(-1.45,-.3,e);G.sR=lerp(.5,.15,e);}if(P.mI!==0){G.aL=lerp(.7,1.05,e);G.eL=lerp(-1.4,-.3,e);G.sL=lerp(-.5,-.15,e);}G.ln=.14+.12*e;G.tw=-.3*(1-e);G.fw=.12*e;return G;}
+  if(P.mI===0){   // 잽: 앞 어깨를 밀어 넣으며 앞손을 어깨 높이로 곧게(a 1.0 안팎이 수평 — 1.5는 머리 위로 올라가 손 흔드는 것처럼 보였다). 주먹은 몸 가운데 쪽으로 뻗고 뒷손은 턱에 붙여 둔다
+    G.tw=lerp(-.3,-.55,e)+.1*w;G.aL=lerp(.7,1.15,e)-.12*w;G.eL=lerp(-1.4,-.05,e);G.sL=lerp(-.5,-.3,e);G.ln=.14+.06*e;G.fw=.16*e;G.dy=-.06-.02*e;G.lL=.3+.1*e;G.kL=.3+.14*e;G.lR=-.28;G.kR=.3+.08*e;}
   else if(P.mI===1){   // 스트레이트: 살짝 감았다가 허리를 돌리며 뒷손을 어깨 높이로 뻗고, 앞손은 턱으로 당긴다(높이 들면 손 흔드는 것처럼 보인다). 뒷발은 뒤꿈치를 들고 따라 들어온다
-    G.tw=lerp(-.3,.6,e)-.22*w;G.aR=lerp(.6,1.5,e)-.1*w;G.eR=lerp(-2.1,-.04,e);G.sR=lerp(1.2,-G.tw*.9,e);G.ln=.14+.1*e;G.rl=-.07*e;G.fw=.22*e;G.dy=-.06-.04*e;
-    G.aL=lerp(.7,.5,e);G.eL=lerp(-2,-2.2,e);G.sL=lerp(-1.2,-.7,e);G.lL=.3+.12*e;G.kL=.3+.2*e;G.lR=-.28-.08*e;G.kR=.3+.25*e;}
+    G.tw=lerp(-.3,.6,e)-.22*w;G.aR=lerp(.65,1.15,e)-.1*w;G.eR=lerp(-1.45,-.04,e);G.sR=lerp(.5,.3,e);G.ln=.14+.1*e;G.rl=-.07*e;G.fw=.22*e;G.dy=-.06-.04*e;
+    G.aL=lerp(.7,.55,e);G.eL=lerp(-1.4,-1.6,e);G.sL=lerp(-.5,-.6,e);G.lL=.3+.12*e;G.kL=.3+.2*e;G.lR=-.28-.08*e;G.kR=.3+.25*e;}
   else{   // 돌려차기: 디딘 발로 몸을 돌리며 무릎을 옆으로 접어 올리고(c, 허벅지를 굴려 정강이를 눕힌다) → 무릎을 펴며 차고(x) → 다시 접어 내린다(r)
     // 12-05: 전에는 몸을 뒤로 젖힌 채 무릎을 앞으로 들어 «의자에 앉는» 것처럼 보였다. 상체는 차는 반대쪽으로 기울고, 앞손은 턱을 지키고 뒷팔은 내려 균형을 잡는다
     const c=smo(phs(t,0,M.h*.55)),x=eout(phs(t,M.h*.55,M.h)),r=smo(phs(t,M.h+.04,M.d)),kk=c*(1-r);
     G.lR=lerp(lerp(-.28,1.4,c)+.05*x,-.28,r);G.kR=r>0?lerp(.08,.3,r)+sin(r*PI)*1.6:x>0?lerp(2.1,.08,x):lerp(.3,2.1,c);G.yR=-1.4*kk;G.rR=1.5*kk;G.ry=lerp(1.1*c+.2*x,0,r);
     G.lL=lerp(.3,0,kk);G.kL=lerp(.3,.18,kk);G.dy=-.06+.03*kk;G.fw=.1*kk;G.ln=lerp(.14,lerp(.05,-.1,x),kk);G.rl=-(.3+.15*x)*kk;
-    G.aL=lerp(.7,.7,kk);G.eL=-2;G.sL=-1.2;G.aR=lerp(.6,.3,kk);G.eR=lerp(-2.1,-1.2,kk);G.sR=lerp(1.2,.3,kk);}
+    G.aL=.7;G.eL=-1.4;G.sL=-.5;G.aR=lerp(.65,.3,kk);G.eR=lerp(-1.45,-1,kk);G.sR=lerp(.5,.3,kk);}
   return G;
 }
 // 발차기가 지나간 자리에 잠깐 남는 흰 호
@@ -2379,7 +2387,7 @@ const RUMOR=[['후문에서 담배 팔던 형, 선생님한테 혼났대요!','�
   ['3반 판 깨졌대요. 빚도 없던 일이 됐대요.','폰에 깔린 도박 앱 다 지웠어요. 진짜로요.','판돈 짱이 킥보드 타고 도망가다 잡혔대요!'],
   ['서윤이 오늘 처음 웃는 거 봤어요.','급식실 일진들 다 상담실 갔대요.','이제 간식 시간에 돈 안 뺏겨요.'],
   ['급식 트럭에서 담배 상자가 나왔대요!','경찰차 왔었어요. 영화 같았어요.','트럭을 들이받아서 세웠다던데, 진짜예요?'],
-  ['백 선배 경찰에 잡혀갔대요!','선생님, 내일도 학교 오시죠?','이제 후문으로 다녀도 안 무서워요.']],
+  ['백 선배 경찰에 잡혀갔대요!','선생님이 하늘 나는 차로 백 선배 차를 덮쳤대요!','이제 후문으로 다녀도 안 무서워요.']],
   CIVRUM=[['후문 골목 그 청년, 이제 안 보이더라고요.'],['애들 폰 도박이 그렇게 무섭대요. 고생하셨어요.'],['급식비 뺏던 애들 붙잡으셨다면서요?'],['급식 트럭 일, 동네에 소문 다 났어요.'],['선생님 덕에 동네가 조용해졌어요.']];
 function rumor(a){const n=Math.min(save.mission,a.length);if(!n||Math.random()<.45)return null;return pick(a[Math.random()<.7?n-1:Math.floor(Math.random()*n)]);}
 function talkTo(st){st.talkT=2.6;const hint=!S.mission&&save.mission<MISSIONS.length&&Math.random()<.55;
@@ -2465,7 +2473,6 @@ function addDemerit(why){
     if(m.dem===1)radio('오 교감','방금 학부모님 전화가 왔습니다. 학생이 다치면 우리 책임입니다.');
     else if(m.dem===3)radio('오 교감','교육청에서도 전화가 왔습니다. 두 건 더 나오면 여기서 멈춰 세우겠습니다.',3.6);
     else if(m.dem>=5&&!m.demOut){m.demOut=true;m.why='민원이 다섯 건 쌓여 교감 선생님이 멈춰 세웠습니다';}}
-  else S.demerit=Math.min(5,S.demerit+1);
   toast('민원 +1 · '+why+(m?(m.dem>=5?' · 임무를 멈춥니다':' · 임무 등급이 깎입니다'):''));sfx.demerit();{const el=$('#demRow');el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');}
 }
 function clearEnforcers(){for(const e of enforcers){burst(e.x,1.2,e.z,'#D7DADD',8,4);freeChar(e.ch);}enforcers.length=0;}
@@ -2683,7 +2690,7 @@ function sendBack(why){   // 12-04: 쓰러지면 보건실로 실려 가 임무�
     if(S.mission)S.mission.re=true;   // 다시 일어난 판은 등급을 매기지 않는다(«이어서 완수»)
     if(P.veh&&P.veh.dead)leaveVehicle(true);
     Object.assign(P,{hp:100,st:100,vy:0,kx:0,kz:0,inv:3.5,catchT:0,mT:-1,rollT:0,hurtT:0});if(!P.veh)P.y=0;resetMove();
-    S.demerit=0;clearEnforcers();clearChasers();
+    S.demerit=S.mission?Math.min(5,S.mission.dem||0):0;clearEnforcers();clearChasers();   // 임무 중이면 칸은 이번 임무 민원 수 그대로
     for(const v of villains){if(v.dead)continue;const dx=v.x-P.x,dz=v.z-P.z,d=hyp(dx,dz);if(d>14)continue;   // 둘러싼 무리는 잠깐 얼고 몇 걸음 물러난다(일어나자마자 또 맞지 않게)
       v.stun=Math.max(v.stun||0,2.6);v.cd=Math.max(v.cd||0,2);if(v.state==='wind')v.state='idle';
       if(v.kind!=='truck'&&d<7&&d>.01){const k=(7-d)/d;v.x+=dx*k;v.z+=dz*k;collide(v,v.r);}}
@@ -2726,7 +2733,7 @@ const DOORG=k=>[ROOMS[k].door[0],ROOMS[k].door[1]+(k==='cafe'?1.6:2.2)];
 const leftOf=m=>m.v.reduce((n,v)=>n+(v.dead?0:1),0);
 const keyTx=t=>TOUCH?t.replace(/F로 붙잡으세요/g,'큰 단추(붙잡기)로 붙잡으세요').replace(/Q로 피하세요/g,'«피하기» 단추로 피하세요').replace(/점프로 넘으세요/g,'«점프» 단추로 넘으세요'):t;   // 폰에서는 키 이름 대신 단추 이름
 // 임무마다 밟는 차례를 짧게 적은 것. 왼쪽 위 «할 일»과 큰 지도에 나온다 (ph와 개수가 같아야 한다)
-const STEPS=[['체육관 뒤로 가기','담배 피우던 학생 붙잡기','후문 밖 골목으로 가기','담배 파는 형 혼내 주기'],['도박판 학생 붙잡기','달아나는 판돈 짱 따라잡기'],['급식실로 달려가기','일진 무리 붙잡기','피해 학생을 보건실에 데려다주기'],['트럭을 들이받아 세우기','트럭을 몰아 급식실 앞에 세우기'],['백 선배 혼내 주기','장부를 주워 교무실에 가져다 놓기']];
+const STEPS=[['체육관 뒤로 가기','담배 피우던 학생 붙잡기','후문 밖 골목으로 가기','담배 파는 형 혼내 주기'],['도박판 학생 붙잡기','달아나는 판돈 짱 따라잡기'],['급식실로 달려가기','일진 무리 붙잡기','피해 학생을 보건실에 데려다주기'],['트럭을 들이받아 세우기','트럭을 몰아 급식실 앞에 세우기'],['백 선배 혼내 주기','주차장에서 나는 차 찾아 타기','달아나는 백 선배 차 덮쳐 세우기','차에서 내린 백 선배 혼내 주기','장부를 주워 교무실에 가져다 놓기']];
 function todoHtml(){   // [제목, 목록] 지금 임무의 차례. 임무가 없으면 다음 임무로 가는 길부터
   const m=S.mission;
   if(m)return['임무 '+(m.i+1)+' · '+m.def.name,STEPS[m.i].map((t,j)=>'<li class="'+(j<m.ph?'done':j===m.ph?'cur':'')+'">'+t+'</li>').join('')];
@@ -2807,10 +2814,43 @@ const MISSIONS=[
           return atGoal(m,true)?'win':null;}}]},
   {name:'백 선배',at:'오후 3:55',loc:[0,56],img:'g2-boss',reward:300,
     tx:'담배를 대고, 판을 깔고, 뺏은 돈을 걷어 간 사람은 졸업생 백 선배였습니다. 하교 종이 울리면 정문에서 빚 장부를 펴 놓고 후배들 돈을 걷어 왔습니다. 오늘도 장부를 들고 왔습니다.',
-    goal:'백 선배를 혼내고, 떨어진 장부를 하교 종 전에 교무실로 가져가세요. 발 구르기 충격은 점프로 넘으세요.',
+    goal:'백 선배를 혼내고, 차로 달아나면 주차장의 나는 차로 쫓아가 세우세요. 떨어진 장부는 하교 종 전에 교무실로. 발 구르기 충격은 점프로 넘으세요.',
     ph:[
-      {enter(m){const b=spawnVillain('boss',0,80,{mission:true,alert:true,sum:0,pi:0,yaw:PI,cd:2});m.v.push(b);m.d.boss=b;m.d.drop=null;$('#bossbar').hidden=false;$('#bossName').textContent=b.T.name;},
-        tick(m,dt){const b=m.d.boss;if(b.dead&&!m.d.drop)m.d.drop=[b.x,b.z];return fightTick(m,dt,b.fled===1?'달아나는 백 선배를 쫓으세요':'백 선배를 혼내 주세요');}},
+      {enter(m){const b=spawnVillain('boss',0,80,{mission:true,alert:true,sum:0,pi:0,yaw:PI,cd:2,getaway:1});m.v.push(b);m.d.boss=b;m.d.drop=null;m.d.gx=null;m.d.stop=null;$('#bossbar').hidden=false;$('#bossName').textContent=b.T.name;
+          const car=vehicleMesh('suv','#16181B');car.position.set(-88,0,24);car.rotation.y=PI/2;m.objs.push(car);m.d.bcar=car;},   // 백 선배가 주차장 길 한가운데 대 둔 검은 차
+        tick(m,dt){const b=m.d.boss;if(b.fled===1&&b.hp<b.maxHp*.3)b.hp=Math.ceil(b.maxHp*.3);   // 달아나는 동안에는 쓰러지지 않는다(차에 타야 다음 구간)
+          if(b.fled===3){m.d.gx=[-88,24];removeVillain(b);m.v.splice(m.v.indexOf(b),1);m.d.boss=null;return'next';}
+          if(b.dead&&!m.d.drop)m.d.drop=[b.x,b.z];return fightTick(m,dt,b.fled===1?'주차장으로 달아나는 백 선배를 쫓으세요':'백 선배를 혼내 주세요');}},
+      {ck:1,at:[-84,30],time:45,late:'백 선배를 놓쳤습니다',   // 주차장 맨 안쪽에서 덮개 씌운 나는 차를 찾아 탄다
+        enter(m,re){if(m.d.bcar){scene.remove(m.d.bcar);m.d.bcar=null;}const s=m.d.gx||[-88,24];
+          const c=spawnVillain('truck',s[0],s[1],{mission:true,alert:true,wp:0,cur:0,yaw:PI/2,car:'#16181B',route:GETAWAY,rl:5,noThrow:1});c.T={...c.T,name:'백 선배 차',speed:18};c.hp=c.maxHp=260;m.v.push(c);m.d.get=c;
+          const f=vehicles.find(o=>o.type==='fly');f.keep=true;f.dead=false;f.hp=100;m.d.fly=f;m.d.cover=null;
+          if(P.veh!==f){if(hyp(f.x-FLYP[0],f.z-FLYP[1])>1||f.alt){f.x=FLYP[0];f.z=FLYP[1];f.yaw=PI/2;f.speed=0;f.alt=0;f.vy=0;f.g.position.set(f.x,0,f.z);f.g.rotation.set(0,f.yaw,0);}
+            const cv=new THREE.Group();addBox(2.3,1.2,4.7,'#7E848A',0,.62,0,cv);addBox(2.1,.14,4.4,'#959BA1',0,1.26,-.15,cv);addBox(2.38,.1,4.78,'#6A7076',0,.06,0,cv);   // 회색 덮개
+            cv.position.set(f.x,0,f.z);cv.rotation.y=f.yaw;scene.add(cv);m.objs.push(cv);m.d.cover=cv;}
+          radio('백 선배','장부는 내가 갖고 간다. 잘 있어라, 선생!');radio('오 교감','주차장 맨 안쪽에 과학부가 시험하던 나는 차가 덮개를 쓰고 있습니다. 그걸 타고 쫓으세요!',3.4);},
+        tick(m){const f=m.d.fly;
+          if(m.d.cover&&hyp(P.x-f.x,P.z-f.z)<6){scene.remove(m.d.cover);m.d.cover=null;burst(f.x,1.3,f.z,'#C9CDD2',16,5);sfx.buy();toast('덮개를 벗겼습니다. 올라타세요!');}
+          if(P.veh===f)return'next';
+          if(!m.goal||hyp(m.goal.x-f.x,m.goal.z-f.z)>1)setGoal(m,f.x,f.z,'주차장 맨 안쪽, 덮개를 씌운 나는 차를 찾아 타세요',2.6,'나는 차');
+          return null;}},
+      {time:100,late:'백 선배 차를 놓쳤습니다',   // 떠올라 쫓아가 위에서 덮쳐 세운다(낮게 들이받아도 된다)
+        enter(m){if(!m.d.get||!m.d.fly)m.def.ph[1].enter(m,true);if(m.d.cover){scene.remove(m.d.cover);m.d.cover=null;}   // 이 구간부터 바로 시작해도 차 두 대를 갖춘다
+          radio('오 교감','점프 단추를 누르고 있으면 떠오릅니다. 백 선배 차 위로 날아가 덮쳐 세우세요!');$('#bossbar').hidden=false;$('#bossName').textContent='백 선배 차';},
+        tick(m,dt){const c=m.d.get,f=m.d.fly;$('#bossf').style.width=Math.max(0,c.hp/c.maxHp*100)+'%';
+          if(c.dead){if(!m.d.stop){m.d.stop=[c.x,c.z,c.yaw];c.ch.g.visible=false;const w=makeVehicle('suv',c.x,c.z,c.yaw,'#16181B');w.dead=true;w.hp=0;w.tmp=true;burst(c.x,1.5,c.z,'#9A9CA3',18,6);}
+            m.text='백 선배 차가 멈췄습니다';m.blip=null;m.pt+=dt;return m.pt>1.2?'next':null;}
+          m.blip=[c.x,c.z];
+          if(P.veh===f){const al=f.alt||0;
+            if(al>.6&&al<5&&(f.vy||0)<-.5&&hyp(f.x-c.x,f.z-c.z)<3.3&&!(c.slamT>S.t)){c.slamT=S.t+.9;hurtVillain(c,90,sin(c.yaw),cos(c.yaw),0);c.cur=Math.min(c.cur,4);f.vy=8;S.shake=Math.max(S.shake,.5);sfx.crash();burst(c.x,2,c.z,'#D7DADD',14,6);say(c.x,c.z,pick(['으악, 지붕이!','미쳤어? 위에서 오다니!','차 찌그러진다!']),1.3,3,'boss');}   // 위에서 내려앉아 지붕을 누른다
+            m.text=(al>1.2?'백 선배 차 위에서 단추를 떼고 내려앉아 덮치세요':'점프 단추를 누르고 있으면 떠올라 쫓아갑니다')+' · 버티는 힘 '+Math.max(0,Math.ceil(c.hp/c.maxHp*100))+'%';}
+          else m.text='나는 차에 다시 올라타 쫓아가세요 · 버티는 힘 '+Math.max(0,Math.ceil(c.hp/c.maxHp*100))+'%';
+          return null;}},
+      {ck:1,at:[0,112],   // 부서진 차에서 내린 백 선배와 마지막 싸움(체력은 절반에서 이어서)
+        enter(m,re){const s=re||!m.d.stop?[0,124]:m.d.stop,p=freeSpot(s[0]+cos(s[2]||0)*3.4,s[1]-sin(s[2]||0)*3.4,1.5);
+          const b=spawnVillain('boss',p.x,p.z,{mission:true,alert:true,sum:1,pi:0,fled:2,cd:1.6});b.hp=Math.round(b.maxHp*.5);m.v.push(b);m.d.boss=b;m.d.drop=null;$('#bossbar').hidden=false;$('#bossName').textContent=b.T.name;burst(p.x,1,p.z,'#F4F1EA',8,4);
+          radio('백 선배','차까지 부숴? 좋아, 끝을 보자!');radio('오 교감','차가 멈췄습니다! 백 선배가 내립니다. 이번엔 끝내세요!',2.6);},
+        tick(m,dt){const b=m.d.boss;if(b.dead&&!m.d.drop)m.d.drop=[b.x,b.z];return fightTick(m,dt,P.veh?'땅에 내려앉아 차에서 내린 뒤 백 선배를 혼내 주세요':'백 선배를 혼내 주세요');}},
       {ck:1,at:[0,118],time:75,late:'하교 종이 울리기 전에 장부를 못 가져왔습니다',
         enter(m,re){const d=re||!m.d.drop?[0,127]:m.d.drop,p=freeSpot(clamp(d[0],-180,180),clamp(d[1],-156,156),1.5);m.d.drop=[p.x,p.z];m.d.has=false;m.d.boss=null;setGoal(m,p.x,p.z,'떨어진 장부를 주우세요',2.4,'장부');
           for(let i=0;i<5;i++){const a=i/5*6.28,q=freeSpot(p.x+sin(a)*16,p.z+cos(a)*16,3);m.v.push(spawnVillain(i%3===2?'thrower':'grunt',q.x,q.z,{mission:true,alert:true}));}
@@ -2827,7 +2867,7 @@ const TALK=[
   {go:['영양 선생님','트럭이 정문 밖으로 나가요! 주차장 차를 타고 쫓아가세요.'],mid:['트럭 몰던 형','더 밟아! 선생이 따라붙는다!'],win:[['오 교감','짐칸에 담배 상자와 돈 봉투가 가득합니다. 후문 담배도 이 납품 트럭으로 들어왔군요. 경찰에 넘기겠습니다.',3.8],['백 선배 · 전화','트럭까지 건드려? 상관없어. 종 치면 정문에서 애들 빚 걷을 거야. 장부는 내 손에 있거든.',4],['오 교감','백 선배가 빚 장부를 들고 벌써 정문에 와 있습니다. 하교 종까지 5분입니다!']]},
   {mid:null,win:[['오 교감','장부가 들어왔습니다. 경찰이 백 선배를 데려갔고, 학생들은 상담과 봉사로 풀겠습니다.'],['강 선생','@bye',3]]}];
 const CLUE=['담배는 후문 골목의 어른이 팔았고, 시킨 사람은 백 선배다','폰 도박판은 백 선배가 깔아 줬고 학생들은 빚을 졌다','서윤이는 매일 급식비를 뺏겼고, 그 돈은 백 선배에게 올라갔다','납품 트럭이 담배를 들여오고 돈을 실어 날랐다. 기사는 백 선배 친구였다','장부가 증거로 넘어가 백 선배는 경찰에 넘겨졌다'];
-const PAR=[150,90,110,150,150],rankOf=(i,t)=>t<=PAR[i]?'S':t<=PAR[i]*1.6?'A':'B',clockTx=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+const PAR=[150,90,110,150,230],rankOf=(i,t)=>t<=PAR[i]?'S':t<=PAR[i]*1.6?'A':'B',clockTx=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 // 무전 자막: 짧은 대사를 차례로 띄운다
 const radioQ=[];let radioT=0;
 function radio(who,text,dur=3.4){radioQ.push([who,text,dur]);}
@@ -2880,7 +2920,7 @@ function endMission(win,silent){
   for(const v of m.v)if(villains.includes(v)&&!v.dead){burst(v.x,1.2,v.z,'#F4F1EA',10,5);removeVillain(v);}
   for(const v of villains.slice())if(v.mission&&!v.dead)removeVillain(v);
   for(const o of m.objs)scene.remove(o);
-  clearGoal(m);carry(null);if(m.d.car){const c=m.d.car;c.keep=false;c.tmp=true;if(!win&&P.veh!==c){const k=vehicles.indexOf(c);if(k>=0)vehicles.splice(k,1);scrapVeh(c.g);}}if(m.d.vic){freeChar(m.d.vic.ch);m.d.vic=null;}   // 실패한 판의 트럭은 바로 치운다(다시 하면 새 트럭이 나온다)
+  clearGoal(m);carry(null);if(m.d.fly)m.d.fly.keep=false;if(m.d.car){const c=m.d.car;c.keep=false;c.tmp=true;if(!win&&P.veh!==c){const k=vehicles.indexOf(c);if(k>=0)vehicles.splice(k,1);scrapVeh(c.g);}}if(m.d.vic){freeChar(m.d.vic.ch);m.d.vic=null;}   // 실패한 판의 트럭은 바로 치운다(다시 하면 새 트럭이 나온다)
   $('#obj').hidden=true;$('#bossbar').hidden=true;S.briefCd=2;S.armed=false;S.spawnT=10;
   if(win){
     const rk=m.re?'B':'SAB'[Math.min(2,'SAB'.indexOf(rankOf(m.i,m.el))+(m.dem||0))],   // 민원 한 건마다 등급이 한 단계 내려간다
@@ -2891,7 +2931,7 @@ function endMission(win,silent){
     radioQ.length=0;for(const q of TALK[m.i].win)radio(...q);if(m.i<MISSIONS.length-1){S.nextT=30;S.nextI=m.i+1;S.nextRe=false;S.nextPh=0;}
     if(m.i===MISSIONS.length-1&&!save.cleared&&!S.endDue){S.endDue=true;setTimeout(showEnding,4000);}
   }else{
-    if(!silent){banner('임무 실패',m.why||'시간이 다 됐습니다',2.2,'bad');sfx.fail();gray(1.7);S.slowT=1;}
+    S.demerit=0;if(!silent){banner('임무 실패',m.why||'시간이 다 됐습니다',2.2,'bad');sfx.fail();gray(1.7);S.slowT=1;}
     S.nextT=silent?18:12;S.nextI=m.i;S.nextRe=true;S.nextPh=m.ck||0;   // 실패하면 중간 저장한 구간부터 다시 할 수 있다
   }
   persist();
@@ -2931,7 +2971,7 @@ function updateEvent(dt){
 // 이야기 장면 실사 영상(클링, 5초·소리 없음). 포스터(첫 장면 사진)를 먼저 깔고 영상이 돌면 그 위로 바뀐다. 영상을 못 읽어도 포스터 사진은 남는다
 const vidSrc=n=>'vid/'+n+'.mp4?v=2',posSrc=n=>'vid/'+n+'.jpg?v=2';
 function playVid(v,n){v.poster=posSrc(n);v.onerror=()=>{if(v.dataset.n!==n)return;const t=new Image();t.onerror=()=>{if(v.dataset.n===n)v.poster='img/'+n+'.jpg?v=d1';};t.src=posSrc(n);};   // 영상을 못 받으면 첫 장면 사진, 그것도 없으면 예전 그림
-  if(v.dataset.n!==n){v.dataset.n=n;v.src=vidSrc(n);}else{try{v.currentTime=0;}catch(e){}}const p=v.play();if(p&&p.catch)p.catch(()=>{});}
+  if(v.dataset.n!==n||v.error){v.dataset.n=n;v.src=vidSrc(n);}else{try{v.currentTime=0;}catch(e){}}const p=v.play();if(p&&p.catch)p.catch(()=>{});}
 const stopVid=v=>{try{v.pause();}catch(e){}};
 function preIntroVid(){if(save.seen)return;const v=$('#cineVid'),n='s3-pro-'+hkey();if(v.dataset.n===n)return;v.dataset.n=n;v.poster=posSrc(n);v.preload='auto';v.src=vidSrc(n);}   // 여는 장면 영상은 첫 화면에 있는 동안 미리 받아 둔다(폰에서 늦게 받아져 사진만 보이지 않게)
 function openBrief(i){
@@ -3039,9 +3079,9 @@ function startIntro(m,o){   // o를 주면 임무가 아닌 장면(여는 장면
   $('#cineNo').textContent=o?o.no:m.def.at+' · 임무 '+(m.i+1);$('#cineName').textContent=o?o.name:m.def.name;$('#cineGoal').textContent=keyTx(o?o.goal:m.def.goal);
   $('#cineSkip').textContent=TOUCH?'화면을 누르면 넘어갑니다':'Space · 클릭으로 넘기기';
   $('#hud').classList.add('cine');const el=$('#cine');el.classList.remove('fl','fr');el.hidden=false;void el.offsetWidth;el.classList.add('on');
-  if(o&&o.img){const q=cine,im=new Image(),v=$('#cineVid');v.style.opacity=0;   // 첫 장면 사진이 읽히면 먼저 보여 주고, 실사 영상이 돌기 시작하면 영상 길이만큼 보여 준 뒤 현장으로 넘어간다
+  if(o&&o.img){const q=cine,im=new Image(),v=$('#cineVid');v.style.opacity=.01;   // 첫 장면 사진이 읽히면 먼저 보여 주고, 실사 영상이 돌기 시작하면 영상 길이만큼 보여 준 뒤 현장으로 넘어간다
     im.onload=()=>{if(cine===q&&q.t<1){$('#cineImg').style.backgroundImage='url('+im.src+')';el.classList.add('pic');if(!q.picT)q.picT=o.picT||3;}};im.onerror=()=>{if(!im.dataset.f){im.dataset.f=1;im.src='img/'+o.img+'.jpg?v=d1';}};im.src=posSrc(o.img);
-    v.onplaying=()=>{if(cine!==q||q.vid||q.t>3)return;q.vid=1;v.style.opacity=1;el.classList.add('pic');const d=Math.min(v.duration||5,6)-.3;q.dur+=Math.max(0,q.t+d-(q.picT||o.picT||3));q.picT=q.t+d;};   // 늘어난 만큼 현장 장면을 뒤로 민다
+    v.onplaying=()=>{if(cine!==q||q.vid||q.t>3)return;q.vid=1;v.style.opacity=1;el.classList.add('pic');const d=Math.min(v.duration||5,6)-.3;q.dur+=Math.max(0,q.t+d-(q.picT||o.picT||3));q.picT=q.t+d;if(o.fit)q.dur=q.picT+.05;};   // 늘어난 만큼 현장 장면을 뒤로 민다(fit: 영상이 끝나면 바로 다음으로)
     playVid(v,o.img);}
 }
 function endIntro(){
@@ -3070,16 +3110,17 @@ function notesHtml(clue){let h='';for(let i=0;i<MISSIONS.length;i++){const done=
   h+='<b>'+(i+1)+'. '+(done||i===save.mission?MISSIONS[i].name:'아직 모름')+'</b><span>'+(done?(b?clockTx(b)+' · '+rankOf(i,b):'완수')+(clue?' · '+CLUE[i]+(CLUEIMG[i]?'<img src="'+clueSrc(i)+'" alt="" loading="lazy">':''):''):i===save.mission?'진행할 차례':'')+'</span>';}return h;}
 function showEnding(){
   if(S.mode!=='play'){setTimeout(showEnding,800);return;}
-  S.endDue=false;save.cleared=true;persist();   // 결말이 실제로 뜰 때 «다 깸»을 적는다
+  S.endDue=false;
   if(document.pointerLockElement)document.exitPointerLock();
   for(let i=0;i<4;i++)setTimeout(()=>sfx.bell(),i*520);for(const st of students)st.cheer=2.2;
   // 결말은 화면 가득 실사 영상 두 장면(백 선배가 경찰차에 → 다음 날 하교)을 보여 준 뒤 기록표를 띄운다. 화면을 누르면 다음으로 넘어간다
-  const card=()=>{S.mode='brief';S.briefI=-1;if(document.pointerLockElement)document.exitPointerLock();
+  const card=()=>{save.cleared=true;persist();S.mode='brief';S.briefI=-1;   // «다 깸»은 기록표가 실제로 뜰 때 적는다(영상 도중 꺼지면 다음에 다시 본다)
+   if(document.pointerLockElement)document.exitPointerLock();
     $('#endTx').textContent='장부가 증거로 넘어가 백 선배는 경찰에 넘겨졌습니다. 붙잡힌 학생들은 상담과 한 달 운동장 청소를 맡았고, 폰 판 빚은 없던 일이 됐습니다. 서윤이는 다시 급식실에 줄을 섰고, '+HERO.end+(()=>{const n=save.dems||0;return n===0?' 며칠 뒤, 학부모님들께 감사 편지가 몇 통 왔습니다.':n<=5?' 그날 저녁, 오 교감이 «민원 '+n+'건은 제가 잘 말씀드렸습니다» 하며 웃었습니다.':' 그날 밤, 민원 '+n+'건 때문에 교육청에 낼 경위서를 썼습니다.';})();
     $('#endList').innerHTML=notesHtml()+'<b>붙잡은 일진과 배후</b><span>'+save.kills+'명</span><b>받은 민원</b><span>'+(save.dems||0)+'건</span>';
     $('#ending').hidden=false;};
-  const end2=()=>startIntro(null,{no:'그 뒤로 · 하교 시간',name:'다시, 평범한 하교',goal:'붙잡힌 학생들은 상담과 한 달 운동장 청소를 맡았습니다. 서윤이는 다시 급식실에 줄을 섰고, '+HERO.end,c:[0,74,24,8,PI],dur:5.6,ly:1.6,after:card,img:'s3-end-'+hkey(),picT:5.4});
-  startIntro(null,{no:'오후 4:00 · 하교 종',name:'백 선배, 경찰에 넘겨지다',goal:'장부가 증거로 넘어갔습니다. 담배, 도박판, 급식비 갈취가 모두 적혀 있었고, 폰 판 빚은 없던 일이 됐습니다.',c:[0,82,22,7,0],dur:5.6,ly:1.6,after:end2,img:'end-baek',picT:5.4});
+  const end2=()=>startIntro(null,{no:'그 뒤로 · 하교 시간',name:'다시, 평범한 하교',goal:'붙잡힌 학생들은 상담과 한 달 운동장 청소를 맡았습니다. 서윤이는 다시 급식실에 줄을 섰고, '+HERO.end,c:[0,74,24,8,PI],dur:5.6,ly:1.6,after:card,img:'s3-end-'+hkey(),picT:5.6,fit:1});
+  startIntro(null,{no:'오후 4:00 · 하교 종',name:'백 선배, 경찰에 넘겨지다',goal:'장부가 증거로 넘어갔습니다. 담배, 도박판, 급식비 갈취가 모두 적혀 있었고, 폰 판 빚은 없던 일이 됐습니다.',c:[0,82,22,7,0],dur:5.6,ly:1.6,after:end2,img:'end-baek',picT:5.6,fit:1});
   {const v=new Image();v.src=posSrc('s3-end-'+hkey());}   // 두 번째 장면 첫 그림을 미리 받아 둔다
 }
 $('#endGo').onclick=()=>{$('#ending').hidden=true;S.mode='play';lockMouse();};
