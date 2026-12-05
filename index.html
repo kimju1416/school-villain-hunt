@@ -2912,7 +2912,7 @@ function updateEvent(dt){
   if(ev.t<=0)evEnd('가방 도둑을 놓쳤습니다.');
 }
 // 이야기 장면 실사 영상(클링, 5초·소리 없음). 포스터(첫 장면 사진)를 먼저 깔고 영상이 돌면 그 위로 바뀐다. 영상을 못 읽어도 포스터 사진은 남는다
-const vidSrc=n=>'vid/'+n+'.mp4?v=1',posSrc=n=>'vid/'+n+'.jpg?v=1';
+const vidSrc=n=>'vid/'+n+'.mp4?v=2',posSrc=n=>'vid/'+n+'.jpg?v=2';
 function playVid(v,n){v.poster=posSrc(n);v.onerror=()=>{if(v.dataset.n!==n)return;const t=new Image();t.onerror=()=>{if(v.dataset.n===n)v.poster='img/'+n+'.jpg?v=d1';};t.src=posSrc(n);};   // 영상을 못 받으면 첫 장면 사진, 그것도 없으면 예전 그림
   if(v.dataset.n!==n){v.dataset.n=n;v.src=vidSrc(n);}else{try{v.currentTime=0;}catch(e){}}const p=v.play();if(p&&p.catch)p.catch(()=>{});}
 const stopVid=v=>{try{v.pause();}catch(e){}};
