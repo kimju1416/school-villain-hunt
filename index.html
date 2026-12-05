@@ -250,8 +250,6 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
 #cine.pic #cineImg{opacity:1}
 #cineVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 22%;opacity:0;transition:opacity .4s}
 #cine.on.pic i.t{transform:translateY(-100%)}#cine.on.pic i.b{transform:translateY(100%)}   /* 실사 장면 동안은 위아래 검은 띠를 걷어 화면을 다 쓴다(폰 가로는 띠가 머리를 가렸다). 현장으로 넘어가면 띠가 다시 내려온다 */
-#endImg{display:none;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;margin-bottom:14px}
-@media (min-width:860px) and (max-height:940px){#ending .card{width:min(940px,100%)}#endImg{float:left;width:46%;margin:0 20px 8px 0}}   /* 낮은 화면에서는 그림을 왼쪽에 두어 단추까지 한 화면에 */
 /* 낮은 가로 화면(폰): 첫 화면·창을 낮은 높이에 맞춘다 */
 @media (max-height:480px) and (orientation:landscape){
   #title .in{padding-top:16px;padding-bottom:calc(14px + var(--sb))}
@@ -274,7 +272,6 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
   #briefImg{width:min(300px,40vw)}
   #pause .card>.btns,#shop .card>.btns{position:sticky;bottom:0;background:var(--bg);margin:6px 0 -16px;padding:10px 0 14px}
   #ending .card{width:min(760px,100%)}
-  #endImg{float:left;width:44%;margin:0 16px 8px 0}
   .shop li{min-height:52px}
   #banner{top:27%;font-size:clamp(28px,6vw,52px)}
   #pass{top:21%}
@@ -386,7 +383,7 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
 
 <div class="modal" id="ending" hidden>
   <div class="card">
-    <video id="endImg" muted playsinline loop preload="none"></video><div class="lab">마지막 임무 완수</div>
+    <div class="lab">마지막 임무 완수</div>
     <h2>하교 종이 울립니다</h2>
     <p id="endTx"></p>
     <div class="keys" id="endList"></div>
@@ -3073,15 +3070,19 @@ function notesHtml(clue){let h='';for(let i=0;i<MISSIONS.length;i++){const done=
   h+='<b>'+(i+1)+'. '+(done||i===save.mission?MISSIONS[i].name:'아직 모름')+'</b><span>'+(done?(b?clockTx(b)+' · '+rankOf(i,b):'완수')+(clue?' · '+CLUE[i]+(CLUEIMG[i]?'<img src="'+clueSrc(i)+'" alt="" loading="lazy">':''):''):i===save.mission?'진행할 차례':'')+'</span>';}return h;}
 function showEnding(){
   if(S.mode!=='play'){setTimeout(showEnding,800);return;}
-  S.endDue=false;save.cleared=true;persist();   // 결말 창이 실제로 뜰 때 «다 깸»을 적는다
-  S.mode='brief';S.briefI=-1;if(document.pointerLockElement)document.exitPointerLock();
-  $('#endTx').textContent='장부가 증거로 넘어가 백 선배는 경찰에 넘겨졌습니다. 붙잡힌 학생들은 상담과 한 달 운동장 청소를 맡았고, 폰 판 빚은 없던 일이 됐습니다. 서윤이는 다시 급식실에 줄을 섰고, '+HERO.end+(()=>{const n=save.dems||0;return n===0?' 다음 날, 학부모님들께 감사 편지가 몇 통 왔습니다.':n<=5?' 다음 날 아침, 오 교감이 «민원 '+n+'건은 제가 잘 말씀드렸습니다» 하며 웃었습니다.':' 다음 날 아침, 민원 '+n+'건 때문에 교육청에 낼 경위서를 쓰느라 점심을 걸렀습니다.';})();
-  $('#endList').innerHTML=notesHtml()+'<b>붙잡은 일진과 배후</b><span>'+save.kills+'명</span><b>받은 민원</b><span>'+(save.dems||0)+'건</span>';
+  S.endDue=false;save.cleared=true;persist();   // 결말이 실제로 뜰 때 «다 깸»을 적는다
+  if(document.pointerLockElement)document.exitPointerLock();
   for(let i=0;i<4;i++)setTimeout(()=>sfx.bell(),i*520);for(const st of students)st.cheer=2.2;
-  {const v=$('#endImg');v.style.display='block';playVid(v,'s3-end-'+hkey());}
-  $('#ending').hidden=false;
+  // 결말은 화면 가득 실사 영상 두 장면(백 선배가 경찰차에 → 다음 날 하교)을 보여 준 뒤 기록표를 띄운다. 화면을 누르면 다음으로 넘어간다
+  const card=()=>{S.mode='brief';S.briefI=-1;if(document.pointerLockElement)document.exitPointerLock();
+    $('#endTx').textContent='장부가 증거로 넘어가 백 선배는 경찰에 넘겨졌습니다. 붙잡힌 학생들은 상담과 한 달 운동장 청소를 맡았고, 폰 판 빚은 없던 일이 됐습니다. 서윤이는 다시 급식실에 줄을 섰고, '+HERO.end+(()=>{const n=save.dems||0;return n===0?' 며칠 뒤, 학부모님들께 감사 편지가 몇 통 왔습니다.':n<=5?' 그날 저녁, 오 교감이 «민원 '+n+'건은 제가 잘 말씀드렸습니다» 하며 웃었습니다.':' 그날 밤, 민원 '+n+'건 때문에 교육청에 낼 경위서를 썼습니다.';})();
+    $('#endList').innerHTML=notesHtml()+'<b>붙잡은 일진과 배후</b><span>'+save.kills+'명</span><b>받은 민원</b><span>'+(save.dems||0)+'건</span>';
+    $('#ending').hidden=false;};
+  const end2=()=>startIntro(null,{no:'그 뒤로 · 하교 시간',name:'다시, 평범한 하교',goal:'붙잡힌 학생들은 상담과 한 달 운동장 청소를 맡았습니다. 서윤이는 다시 급식실에 줄을 섰고, '+HERO.end,c:[0,74,24,8,PI],dur:5.6,ly:1.6,after:card,img:'s3-end-'+hkey(),picT:5.4});
+  startIntro(null,{no:'오후 4:00 · 하교 종',name:'백 선배, 경찰에 넘겨지다',goal:'장부가 증거로 넘어갔습니다. 담배, 도박판, 급식비 갈취가 모두 적혀 있었고, 폰 판 빚은 없던 일이 됐습니다.',c:[0,82,22,7,0],dur:5.6,ly:1.6,after:end2,img:'end-baek',picT:5.4});
+  {const v=new Image();v.src=posSrc('s3-end-'+hkey());}   // 두 번째 장면 첫 그림을 미리 받아 둔다
 }
-$('#endGo').onclick=()=>{$('#ending').hidden=true;stopVid($('#endImg'));S.mode='play';lockMouse();};
+$('#endGo').onclick=()=>{$('#ending').hidden=true;S.mode='play';lockMouse();};
 $('#briefGo').onclick=()=>closeBrief(true);$('#briefNo2').onclick=()=>closeBrief(false);
 
 // ───────── 돌아다니는 일진 무리·분실물 ─────────
