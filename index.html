@@ -123,7 +123,7 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
 .touch #caut{top:142px;font-size:13px}#hud.cine #caut{display:none}
 #clue{position:absolute;z-index:4;left:18px;top:50%;width:min(300px,32vw);padding:7px 7px 10px;background:#F4F1EA;color:#1C1D20;border-radius:3px;box-shadow:0 10px 26px rgba(0,0,0,.45);opacity:0;transform:translate(-115%,-50%) rotate(-2.5deg);transition:transform .5s cubic-bezier(.2,.9,.3,1.12),opacity .3s}
 #clue.on{opacity:1;transform:translate(0,-50%) rotate(-2.5deg)}
-#clue img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:2px;background:#2A2C30}
+#clue video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:2px;background:#2A2C30}
 #clue small{display:block;margin:8px 2px 3px;font-size:11px;font-weight:800;letter-spacing:.14em;color:#8A6A1E}
 #clue p{margin:0 2px;font-size:14px;font-weight:700;line-height:1.4;word-break:keep-all}
 .keys img{display:block;width:96px;aspect-ratio:3/2;object-fit:cover;border-radius:4px;margin-top:5px;cursor:zoom-in;transition:width .25s}
@@ -169,7 +169,7 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
 .touch #toast{white-space:normal;text-align:center;font-size:13px;padding:6px 12px}
 .touch #clue{z-index:auto;top:136px;width:min(340px,42vw);display:grid;grid-template-columns:136px 1fr;grid-template-rows:auto auto;align-content:center;gap:0 10px;padding:5px 10px 5px 5px;transform:translateX(-115%) rotate(-1.5deg)}
 .touch #clue.on{transform:translateX(0) rotate(-1.5deg)}
-.touch #clue img{grid-row:1/3}.touch #clue small{margin:0 0 3px;font-size:10px;align-self:end}.touch #clue p{font-size:12px;align-self:start}   /* 폰 가로: 왼쪽 위 지도와 왼쪽 아래 조이스틱 사이 띠에 가로로 눕힌다 */
+.touch #clue video{grid-row:1/3}.touch #clue small{margin:0 0 3px;font-size:10px;align-self:end}.touch #clue p{font-size:12px;align-self:start}   /* 폰 가로: 왼쪽 위 지도와 왼쪽 아래 조이스틱 사이 띠에 가로로 눕힌다 */
 @media (max-height:380px){.touch #clue{grid-template-columns:104px 1fr;width:min(300px,40vw)}.touch #clue p{font-size:11.5px}}   /* 낮은 폰은 카드를 줄여 조이스틱 위 끝에 안 닿게 */
 .touch #spd{left:50%;bottom:calc(6px + var(--sb));transform:translateX(-50%);text-align:center;pointer-events:auto}
 .touch #spd b{font-size:24px}.touch #spd span{margin-top:2px}
@@ -191,11 +191,11 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
 .btn:disabled{opacity:.4;cursor:default}
 .btns{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
 #brief .card{display:flex;gap:16px;padding:16px;align-items:stretch}
-#briefImg{width:210px;height:210px;border-radius:10px;object-fit:cover;background:#23272e;flex:none}
+#briefImg{width:320px;height:auto;aspect-ratio:16/9;align-self:center;border-radius:10px;object-fit:cover;background:#23272e;flex:none}
 #brief .tx{flex:1;display:flex;flex-direction:column}
 #brief .btns{margin-top:auto;padding-top:12px}
 #briefGoal{font-weight:700;color:var(--pt)}
-@media(max-width:560px){#brief .card{flex-direction:column}#briefImg{width:100%;height:170px}}
+@media(max-width:560px){#brief .card{flex-direction:column}#briefImg{width:100%}}
 .shop{margin-top:12px;border-top:1px solid var(--line)}
 .shop li{list-style:none;display:flex;align-items:center;gap:12px;min-height:60px;border-bottom:1px solid var(--line)}
 .shop li div{flex:1}
@@ -246,9 +246,11 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
 #c{transition:filter .5s}
 .touch #place{right:auto;left:calc(12px + var(--sl));bottom:auto;top:138px;text-align:left;font-size:20px}
 .touch #place small{font-size:11px}
-#cineImg{position:absolute;inset:0;background:#07080a center/cover no-repeat;opacity:0;transition:opacity .9s}
+#cineImg{position:absolute;inset:0;background:#07080a center 22%/cover no-repeat;opacity:0;transition:opacity .9s}
 #cine.pic #cineImg{opacity:1}
-#endImg{display:none;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:10px;margin-bottom:14px}
+#cineVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 22%;opacity:0;transition:opacity .4s}
+#cine.on.pic i.t{transform:translateY(-100%)}#cine.on.pic i.b{transform:translateY(100%)}   /* 실사 장면 동안은 위아래 검은 띠를 걷어 화면을 다 쓴다(폰 가로는 띠가 머리를 가렸다). 현장으로 넘어가면 띠가 다시 내려온다 */
+#endImg{display:none;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;margin-bottom:14px}
 @media (min-width:860px) and (max-height:940px){#ending .card{width:min(940px,100%)}#endImg{float:left;width:46%;margin:0 20px 8px 0}}   /* 낮은 화면에서는 그림을 왼쪽에 두어 단추까지 한 화면에 */
 /* 낮은 가로 화면(폰): 첫 화면·창을 낮은 높이에 맞춘다 */
 @media (max-height:480px) and (orientation:landscape){
@@ -269,7 +271,7 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
   .card p{font-size:14px;line-height:1.5;margin-top:6px}
   .btns{margin-top:12px}
   #brief .card{padding:12px;gap:14px}
-  #briefImg{width:176px;height:auto;min-height:176px;align-self:stretch}
+  #briefImg{width:min(300px,40vw)}
   #pause .card>.btns,#shop .card>.btns{position:sticky;bottom:0;background:var(--bg);margin:6px 0 -16px;padding:10px 0 14px}
   #ending .card{width:min(760px,100%)}
   #endImg{float:left;width:44%;margin:0 16px 8px 0}
@@ -300,7 +302,7 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
     <div id="demRow">민원<div id="dem"><i></i><i></i><i></i><i></i><i></i></div></div>
     <span id="whTx">호루라기 E</span>
   </div>
-  <div id="clue" aria-live="polite"><img alt=""><small>수첩에 적음 · 알아낸 것</small><p></p></div>
+  <div id="clue" aria-live="polite"><video muted playsinline loop preload="none"></video><small>수첩에 적음 · 알아낸 것</small><p></p></div>
   <div id="tc">
     <div class="panel" id="obj" hidden><div id="objName"></div><div id="objText"></div><div id="objNext"></div><div id="objTime"></div></div>
     <div id="bossbar" hidden><span id="bossName">백 선배</span><div class="g"><i id="bossf"></i></div></div>
@@ -347,7 +349,7 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
 
 <div class="modal" id="brief" hidden>
   <div class="card">
-    <img id="briefImg" alt="">
+    <video id="briefImg" muted playsinline loop preload="none"></video>
     <div class="tx">
       <div class="lab" id="briefNo"></div>
       <h2 id="briefName"></h2>
@@ -384,7 +386,7 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
 
 <div class="modal" id="ending" hidden>
   <div class="card">
-    <img id="endImg" alt=""><div class="lab">마지막 임무 완수</div>
+    <video id="endImg" muted playsinline loop preload="none"></video><div class="lab">마지막 임무 완수</div>
     <h2>하교 종이 울립니다</h2>
     <p id="endTx"></p>
     <div class="keys" id="endList"></div>
@@ -393,7 +395,7 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
 </div>
 
 <div id="bigmap" hidden><canvas id="bmc"></canvas><div id="bmInfo"><h2>지도</h2><b id="bmName"></b><ol id="bmList"></ol><p>노란 표시가 지금 갈 곳입니다. 주황 선은 가는 길입니다.</p><p id="bmClose"></p></div></div>
-<div id="cine" hidden><div id="cineImg"></div><i class="t"></i><i class="b"></i>
+<div id="cine" hidden><div id="cineImg"><video id="cineVid" muted playsinline preload="none"></video></div><i class="t"></i><i class="b"></i>
   <div id="cineTx"><div id="cineNo"></div><div id="cineName"></div><div id="cineGoal"></div></div>
   <div id="cineFace"></div>
   <div id="cineSay"><b></b><span></span></div>
@@ -1497,7 +1499,7 @@ loadModels(window.CHAR||{});
 const HFILE={prin:'h_prin.js?v=3',fem:'h_fem.js?v=3'};let heroQ=Promise.resolve();const heroLd={};
 function loadHero(k){const f=HFILE[k];if(!f||MODELS[HEROES[k].model]||heroLd[k])return;heroLd[k]=1;   // 교장·윤 선생 모델은 고를 때 받는다 (하나씩 차례로)
   heroQ=heroQ.then(()=>new Promise(res=>{const sc=document.createElement('script');sc.src=f;sc.onload=()=>{loadModels(window.CHARH||{});window.CHARH=null;res();};sc.onerror=()=>{heroLd[k]=0;res();};document.body.appendChild(sc);}));}
-function setHero(k){if(!HEROES[k])return;HERO=HEROES[k];save.hero=k;persist();loadHero(k);preFaces();
+function setHero(k){if(!HEROES[k])return;HERO=HEROES[k];save.hero=k;persist();loadHero(k);preFaces();preIntroVid();
   const old=P.ch;P.ch=makeChar(heroLook());P.ch.g.position.set(P.x,P.y,P.z);P.ch.g.rotation.y=P.yaw;freeChar(old);P.held=null;}
 loadHero(save.hero);
 let camYaw=PI,camPitch=.22,camDist=7.2,spdK=0;const CAMZ=[1,1.45,.7],CAMK=TOUCH?.72:1;   // 폰은 화면이 작아 카메라를 당긴다(사람이 크게 보이게)
@@ -2909,14 +2911,20 @@ function updateEvent(dt){
   if(v.dead||!villains.includes(v)){if(v.dead){save.coins+=30;save.catches=(save.catches||0)+1;banner('가방을 되찾았습니다','쿠폰 +30',1.8,'good');sfx.win();persist();}ev=null;evCd=rand(45,70);return;}
   if(ev.t<=0)evEnd('가방 도둑을 놓쳤습니다.');
 }
+// 이야기 장면 실사 영상(클링, 5초·소리 없음). 포스터(첫 장면 사진)를 먼저 깔고 영상이 돌면 그 위로 바뀐다. 영상을 못 읽어도 포스터 사진은 남는다
+const vidSrc=n=>'vid/'+n+'.mp4?v=1',posSrc=n=>'vid/'+n+'.jpg?v=1';
+function playVid(v,n){v.poster=posSrc(n);v.onerror=()=>{if(v.dataset.n!==n)return;const t=new Image();t.onerror=()=>{if(v.dataset.n===n)v.poster='img/'+n+'.jpg?v=d1';};t.src=posSrc(n);};   // 영상을 못 받으면 첫 장면 사진, 그것도 없으면 예전 그림
+  if(v.dataset.n!==n){v.dataset.n=n;v.src=vidSrc(n);}else{try{v.currentTime=0;}catch(e){}}const p=v.play();if(p&&p.catch)p.catch(()=>{});}
+const stopVid=v=>{try{v.pause();}catch(e){}};
+function preIntroVid(){if(save.seen)return;const v=$('#cineVid'),n='s3-pro-'+hkey();if(v.dataset.n===n)return;v.dataset.n=n;v.poster=posSrc(n);v.preload='auto';v.src=vidSrc(n);}   // 여는 장면 영상은 첫 화면에 있는 동안 미리 받아 둔다(폰에서 늦게 받아져 사진만 보이지 않게)
 function openBrief(i){
   const d=MISSIONS[i];S.mode='brief';S.briefI=i;fireHeld=aimHeld=false;closeWheel(false);for(const k in key)key[k]=false;joy.x=joy.y=0;
   if(document.pointerLockElement)document.exitPointerLock();
-  $('#briefImg').src='img/'+d.img+'.jpg?v=d1';$('#briefNo').textContent=d.at+' · 임무 '+(i+1)+(i<save.mission?' · 다시 하기'+(save.best&&save.best[i]?' (최고 '+clockTx(save.best[i])+' '+rankOf(i,save.best[i])+')':''):'');$('#briefName').textContent=d.name;$('#briefTx').textContent=d.tx;$('#briefGoal').textContent=keyTx(d.goal);
+  playVid($('#briefImg'),d.img);$('#briefNo').textContent=d.at+' · 임무 '+(i+1)+(i<save.mission?' · 다시 하기'+(save.best&&save.best[i]?' (최고 '+clockTx(save.best[i])+' '+rankOf(i,save.best[i])+')':''):'');$('#briefName').textContent=d.name;$('#briefTx').textContent=d.tx;$('#briefGoal').textContent=keyTx(d.goal);
   $('#brief').hidden=false;
 }
 function closeBrief(go){
-  if(S.mode!=='brief')return;$('#brief').hidden=true;S.mode='play';S.briefCd=1;
+  if(S.mode!=='brief')return;$('#brief').hidden=true;stopVid($('#briefImg'));S.mode='play';S.briefCd=1;
   if(go)beginMission(S.briefI,false);
   lockMouse();
 }
@@ -3014,11 +3022,13 @@ function startIntro(m,o){   // o를 주면 임무가 아닌 장면(여는 장면
   $('#cineNo').textContent=o?o.no:m.def.at+' · 임무 '+(m.i+1);$('#cineName').textContent=o?o.name:m.def.name;$('#cineGoal').textContent=keyTx(o?o.goal:m.def.goal);
   $('#cineSkip').textContent=TOUCH?'화면을 누르면 넘어갑니다':'Space · 클릭으로 넘기기';
   $('#hud').classList.add('cine');const el=$('#cine');el.classList.remove('fl','fr');el.hidden=false;void el.offsetWidth;el.classList.add('on');
-  if(o&&o.img){const q=cine,im=new Image();   // 그림이 읽히면 먼저 그림을 보여 주고 현장으로 넘어간다
-    im.onload=()=>{if(cine===q&&q.t<1){$('#cineImg').style.backgroundImage='url('+im.src+')';el.classList.add('pic');q.picT=o.picT||3;}};im.src='img/'+o.img+'.jpg?v=d1';}
+  if(o&&o.img){const q=cine,im=new Image(),v=$('#cineVid');v.style.opacity=0;   // 첫 장면 사진이 읽히면 먼저 보여 주고, 실사 영상이 돌기 시작하면 영상 길이만큼 보여 준 뒤 현장으로 넘어간다
+    im.onload=()=>{if(cine===q&&q.t<1){$('#cineImg').style.backgroundImage='url('+im.src+')';el.classList.add('pic');if(!q.picT)q.picT=o.picT||3;}};im.onerror=()=>{if(!im.dataset.f){im.dataset.f=1;im.src='img/'+o.img+'.jpg?v=d1';}};im.src=posSrc(o.img);
+    v.onplaying=()=>{if(cine!==q||q.vid||q.t>3)return;q.vid=1;v.style.opacity=1;el.classList.add('pic');const d=Math.min(v.duration||5,6)-.3;q.dur+=Math.max(0,q.t+d-(q.picT||o.picT||3));q.picT=q.t+d;};   // 늘어난 만큼 현장 장면을 뒤로 민다
+    playVid(v,o.img);}
 }
 function endIntro(){
-  if(!cine)return;const cm=cine.m,af=cine.after;cine=null;S.mode='play';P.inv=Math.max(P.inv,1.5);
+  if(!cine)return;const cm=cine.m,af=cine.after;cine=null;stopVid($('#cineVid'));S.mode='play';P.inv=Math.max(P.inv,1.5);
   $('#hud').classList.remove('cine');const el=$('#cine');el.classList.remove('on');el.classList.remove('pic');el.classList.remove('talk');el.classList.remove('fl','fr');setTimeout(()=>{if(!cine)el.hidden=true;},450);
   if(af)af();else if(S.mission===cm){const q=cm.room?TALK[cm.i].start:TALK[cm.i].go;if(q)radio(...q);}
 }
@@ -3033,10 +3043,10 @@ function updateIntro(dt){
   sunAt(x,z);
 }
 // 임무를 마치면 알아낸 것을 그림 한 장과 함께 왼쪽에 잠깐 붙인다 (마지막 임무는 결말 그림이 대신한다)
-const CLUEIMG=['s4-c1','s4-c2','s4-c3','s4-c4'],clueSrc=i=>'img/'+CLUEIMG[i]+'.jpg?v=1';let clueT=0;
+const CLUEIMG=['s4-c1','s4-c2','s4-c3','s4-c4'],clueSrc=i=>posSrc(CLUEIMG[i]);let clueT=0;
 function clueLater(i,ms){if(!CLUEIMG[i]){setTimeout(()=>toast('수첩에 적음 · '+CLUE[i]),ms);return;}const im=new Image();im.src=clueSrc(i);
-  clearTimeout(clueT);clueT=setTimeout(()=>{const el=$('#clue');el.querySelector('img').src=im.src;el.querySelector('p').textContent=CLUE[i];el.classList.add('on');H.clueOn=true;clueT=setTimeout(hideClue,7600);},ms);}
-function hideClue(){clearTimeout(clueT);$('#clue').classList.remove('on');H.clueOn=false;}
+  clearTimeout(clueT);clueT=setTimeout(()=>{const el=$('#clue');playVid(el.querySelector('video'),CLUEIMG[i]);el.querySelector('p').textContent=CLUE[i];el.classList.add('on');H.clueOn=true;clueT=setTimeout(hideClue,7600);},ms);}
+function hideClue(){clearTimeout(clueT);$('#clue').classList.remove('on');stopVid($('#clue video'));H.clueOn=false;}
 $('#notes').addEventListener('click',e=>{if(e.target.tagName==='IMG')e.target.classList.toggle('big');});   // 수첩 그림은 누르면 커진다
 // 수첩: 임무마다 최고 기록과 알아낸 단서
 function notesHtml(clue){let h='';for(let i=0;i<MISSIONS.length;i++){const done=i<save.mission,b=save.best&&save.best[i];
@@ -3048,10 +3058,10 @@ function showEnding(){
   $('#endTx').textContent='장부가 증거로 넘어가 백 선배는 경찰에 넘겨졌습니다. 붙잡힌 학생들은 상담과 한 달 운동장 청소를 맡았고, 폰 판 빚은 없던 일이 됐습니다. 서윤이는 다시 급식실에 줄을 섰고, '+HERO.end;
   $('#endList').innerHTML=notesHtml()+'<b>붙잡은 일진과 배후</b><span>'+save.kills+'명</span><b>받은 민원</b><span>'+(save.dems||0)+'건</span>';
   for(let i=0;i<4;i++)setTimeout(()=>sfx.bell(),i*520);for(const st of students)st.cheer=2.2;
-  {const im=$('#endImg');im.onload=()=>{im.style.display='block';};im.src='img/s3-end-'+hkey()+'.jpg?v=1';}
+  {const v=$('#endImg');v.style.display='block';playVid(v,'s3-end-'+hkey());}
   $('#ending').hidden=false;
 }
-$('#endGo').onclick=()=>{$('#ending').hidden=true;S.mode='play';lockMouse();};
+$('#endGo').onclick=()=>{$('#ending').hidden=true;stopVid($('#endImg'));S.mode='play';lockMouse();};
 $('#briefGo').onclick=()=>closeBrief(true);$('#briefNo2').onclick=()=>closeBrief(false);
 
 // ───────── 돌아다니는 일진 무리·분실물 ─────────
@@ -3362,7 +3372,7 @@ $('#titleHint').textContent=TOUCH?'가로 화면으로 합니다. 조작은 «�
   window.drawPick=draw;draw();for(const box of boxes)box.onclick=e=>{const b=e.target.closest('.pk');if(!b||HEROES[b.dataset.k]===HERO)return;
     if(box.id==='pzPick'&&(S.mission||P.veh||P.carry)){toast(S.mission?'임무 중에는 바꿀 수 없습니다. 임무를 마친 뒤에 바꾸세요.':P.veh?'탈것에서 내린 뒤에 바꾸세요.':'붙잡은 학생을 내려놓은 뒤에 바꾸세요.');return;}
     setHero(b.dataset.k);draw();sfx.step&&sfx.step();if(box.id==='pzPick')toast(HERO.name+'으로 바꿨습니다.');};}   // 선생님 고르기: 첫 화면과 멈춤 메뉴
-window.__ready=true;preFaces();$('#btnStart').disabled=false;$('#btnStart').textContent='시작';
+window.__ready=true;preFaces();preIntroVid();$('#btnStart').disabled=false;$('#btnStart').textContent='시작';
 {const e=$('#err');if(window.__softed){e.textContent='그림 일부를 불러오지 못했습니다. 새로 고치면 다시 받습니다.';e.style.display='block';setTimeout(()=>{e.style.display='none';},8000);}else e.style.display='none';}
 if(save.started){$('#btnStart').textContent='이어하기';$('#btnNew').hidden=false;}
 $('#bigmap').onclick=()=>resume();
@@ -3434,7 +3444,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 // 검사용 손잡이. 내 컴퓨터에서 띄웠을 때만 연다
-if(/^(localhost|127\.0\.0\.1|)$/.test(location.hostname))window.__g={get q(){return qLv;},set fpo(v){FPO=v;},FOOT,lowerQ,applyDay,spawnVillain,MUS,get dayK(){return dayK;},melee,dodge,MEL,setPhase,CARRY,get ev(){return ev;},set evCd(v){evCd=v;},chasers,route,jack,NODE,RIDES,clearChasers,showPass,carHurt,sendBack,get ride(){return ride;},get gps(){return gps;},set rideCd(v){rideCd=v;},renderer,scene,S,P,get save(){return save;},villains,vehicles,students,enforcers,MISSIONS,startMission,endMission,hurtVillain,boxes,inSolid,LOST,projs,coins,rings,traffic,aimPt,cam(y,p){camYaw=y;if(p!==undefined)camPitch=p;},aim(v){aimHeld=!!v;},fx(v){if(v!==undefined)fxOn=!!v&&!!composer;return fxOn;},sky,sun,get aimK(){return aimK;},get cine(){return cine;},get target(){return target;},openWheel,closeWheel,wheelMove,openBrief,closeBrief,endIntro,quickNext,radioQ,begin:beginMission,goRoom,ROOMS,props,bubbles,step(n,dt=.033){for(let i=0;i<n&&S.mode==='play';i++)simStep(dt);},tryThrow,camera,playScene,skipIntro,bossCard,SCN,poseChar,key,joy,makeChar,getCu,isCU,FACE,updateCard,updateTalk,faceLight,FIMG,set fpo(v){FPO=v;},chars:()=>chars};
+if(/^(localhost|127\.0\.0\.1|)$/.test(location.hostname))window.__g={get q(){return qLv;},set fpo(v){FPO=v;},clueLater,showEnding,FOOT,lowerQ,applyDay,spawnVillain,MUS,get dayK(){return dayK;},melee,dodge,MEL,setPhase,CARRY,get ev(){return ev;},set evCd(v){evCd=v;},chasers,route,jack,NODE,RIDES,clearChasers,showPass,carHurt,sendBack,get ride(){return ride;},get gps(){return gps;},set rideCd(v){rideCd=v;},renderer,scene,S,P,get save(){return save;},villains,vehicles,students,enforcers,MISSIONS,startMission,endMission,hurtVillain,boxes,inSolid,LOST,projs,coins,rings,traffic,aimPt,cam(y,p){camYaw=y;if(p!==undefined)camPitch=p;},aim(v){aimHeld=!!v;},fx(v){if(v!==undefined)fxOn=!!v&&!!composer;return fxOn;},sky,sun,get aimK(){return aimK;},get cine(){return cine;},get target(){return target;},openWheel,closeWheel,wheelMove,openBrief,closeBrief,endIntro,quickNext,radioQ,begin:beginMission,goRoom,ROOMS,props,bubbles,step(n,dt=.033){for(let i=0;i<n&&S.mode==='play';i++)simStep(dt);},tryThrow,camera,playScene,skipIntro,bossCard,SCN,poseChar,key,joy,makeChar,getCu,isCU,FACE,updateCard,updateTalk,faceLight,FIMG,set fpo(v){FPO=v;},chars:()=>chars};
 
 </script>
 </body>
