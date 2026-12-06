@@ -412,11 +412,11 @@ html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:#20160
   if(HTMLScriptElement.supports&&!HTMLScriptElement.supports('importmap')){window.__old=true;var e=document.getElementById('err');e.textContent='브라우저가 오래돼 게임을 열 수 없습니다. 휴대폰이나 브라우저를 최신으로 올린 뒤 다시 열어 주세요.';e.style.display='block';b.textContent='열 수 없음';}
 })();
 </script>
-<script src="tex.js" onerror="__soft()"></script><script>__ld(0)</script>
-<script src="tex2.js?v=2" onerror="__soft()"></script><script>__ld(1)</script>
-<script src="tex3.js" onerror="__soft()"></script><script>__ld(2)</script>
-<script src="tex4.js" onerror="__soft()"></script><script>__ld(3)</script>
-<script src="char.js?v=9" onerror="__soft()"></script><script>__ld(4)</script>
+<script src="tex.js?v=3" onerror="__soft()"></script><script>__ld(0)</script>
+<script src="tex2.js?v=3" onerror="__soft()"></script><script>__ld(1)</script>
+<script src="tex3.js?v=2" onerror="__soft()"></script><script>__ld(2)</script>
+<script src="tex4.js?v=2" onerror="__soft()"></script><script>__ld(3)</script>
+<script src="char.js?v=10" onerror="__soft()"></script><script>__ld(4)</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module" id="main">
 import * as THREE from 'three';
@@ -426,6 +426,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 window.addEventListener('error',e=>{const el=document.getElementById('err');el.style.display='block';el.textContent='오류: '+e.message+' ('+e.lineno+')';});
 
@@ -473,7 +474,7 @@ function musicStart(){
 function musicTick(rdt){
   if(!musOn)return;const live=S.mode==='play'||S.mode==='intro'||S.mode==='fade'||S.mode==='brief',m=S.mission;
   const hot=!!(chasers.length||enforcers.length||ev||(m&&(m.time>0||m.v.some(v=>!v.dead)))),car=P.veh&&hasRadio(P.veh),base=live&&!car?(S.room?.3:.55):0;
-  for(const k in MUS){const M=MUS[k],t=(k==='chase')===hot?base:0;M.v+=clamp(t-M.v,-rdt*.6,rdt*.6);
+  for(const k in MUS){const M=MUS[k],t=(k==='chase')===hot?base*(vNow?.38:1):0;M.v+=clamp(t-M.v,-rdt*.6,rdt*.6);
     if(M.g)M.g.gain.value=M.v;else M.a.volume=save.sound?M.v*.5:0;
     if(M.v<.005&&!live){if(!M.a.paused)M.a.pause();}else if(M.a.paused&&live){const q=M.a.play();if(q&&q.catch)q.catch(()=>{});}}
 }
@@ -489,6 +490,32 @@ function noise(d,v=0.2,freq=1200,delay=0,q=1){
   g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.001,t+d);
   s.connect(f).connect(g).connect(master);s.start(t);s.stop(t+d+0.03);
 }
+// 대사 목소리: 인물마다 다른 목소리로 녹음한 대사(voice/열쇠.mp3). VMAN = 열쇠→길이(초), 열쇠는 '목소리|화면에 보이는 문장'의 해시
+// 녹음이 없는 문장(숫자가 바뀌는 안내 등)은 그냥 글자만 나온다. 전화는 전화기 소리, 멀리서 오는 무전은 무전기 소리로 거른다
+const VMAN={"wgsfvh":3.31,"14saunx":3.14,"bk7081":3.5,"1mfi76n":3.83,"1dmmpkt":3.21,"1rwf82d":4.46,"1ouqan2":2.38,"qlxoir":5.93,"nz3jug":3.4,"1kyz479":2.98,"azp755":4.89,"1ojiuz1":2.98,"1clhct1":1.15,"xv4obf":1.82,"51rpz7":4.52,"yx7kv3":2.95,"o8uie3":2.44,"65wrkl":4.63,"11rljuc":3.63,"1ea8jug":3.71,"1t5agpz":2.45,"2h7uly":4.05,"5gm8zg":3.06,"7t7mv6":3.46,"pji2lx":3.19,"1udyn4v":2.29,"1t7sqk0":5.02,"31hwjw":5.65,"1b38yya":4.55,"1jcqmyd":2.1,"1em448a":7.4,"zn7gnl":6.91,"11dmql0":5.31,"sty8n9":6.27,"1eq5i03":2.34,"bcdh4h":4.53,"1f2di97":4.17,"1od483k":4.78,"yjyifv":4.33,"c32v4r":3.3,"1y9kwes":3.25,"ojrz63":5.42,"n64oyn":2.63,"7jblr7":5.97,"doft68":3.08,"1772ykh":4.41,"qfxo4j":5.31,"ffgxfr":3.01,"17skc9g":6.62,"1okgam4":2.54,"g3jnyw":4.31,"1jxdnik":6.76,"168ay4c":3.12,"y07xdj":5.81,"1r5a8ap":2.55,"1ul5dbi":4.74,"4ssh6r":4.92,"1551awt":5.16,"1h36gw2":5.42,"pwyyie":4.93,"spwr7u":3.61,"12p9apl":3.11,"lv9lzp":3.1,"3lwney":4.46,"1b52ghi":2.32,"rrn6ot":2.88,"17r37qd":2.64,"1bgbtbn":2.52,"5d8hld":5.24,"101vcgh":3.92,"1dnwvr3":2.56,"163b82g":4.16,"hl1smv":2.28,"f4c2k1":6.46,"eu6w9w":5.49,"116ab9i":2.95,"bc708u":4.51,"16ogsu":5.54,"d5r3vn":5.56,"hiww8k":5.02,"1hh5964":3.04,"i3z0fv":6.37,"refuo3":5.19,"di1utl":5.52,"ces8it":6.26,"120zizj":4.99,"1xip6ct":7.87,"v0oero":6.63,"10t3x21":2.82,"1s4zlqw":5.39,"19maioi":5.58,"1bfye4j":5.32,"34f7av":5.02,"1d13ef5":3.44,"5tkt14":3.87,"2ai86s":4.51,"snmmph":2.74,"9td9jw":3.59,"fy6xwk":3.33,"1d2f4s2":3.25,"vvubtq":3.38,"4pvpcm":3.09,"6u9iy7":3.63,"po8zcb":3.82,"1psn4ij":6.22,"1u3m454":3.62};
+const VK={'오 교감':'vice','영양 선생님':'nutri','트럭 몰던 형':'lookout','담배 파는 형':'dealer','판돈 짱':'loud','2학년 한결':'hangyeol','1학년 서윤':'seoyun'};
+const vkOf=w=>w==='강 선생'?hkey():/백 선배|모르는 번호/.test(w)?'baek':VK[w];
+const vHash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))>>>0;return h.toString(36);};
+const vKey=(w,tx)=>{const v=vkOf(w);if(!v)return null;const k=vHash(v+'|'+tx);return VMAN[k]?k:null;};
+const VRAW={},VBUF={};let vNow=null,vTok=0;
+function vFetch(k){if(k&&!VRAW[k])VRAW[k]=fetch('voice/'+k+'.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);return VRAW[k];}
+function vDecode(k){   // 받은 파일을 소리로 풀어 둔다 (AC는 시작 단추를 누른 뒤에 생긴다)
+  if(VBUF[k]||!AC)return VBUF[k];vFetch(k);
+  VBUF[k]=VRAW[k].then(b=>b&&new Promise(ok=>{try{AC.decodeAudioData(b.slice(0),ok,()=>ok(null));}catch(e){ok(null);}})).then(b=>{if(b)VBUF[k]=b;else delete VBUF[k];return b;});
+  return VBUF[k];}
+const vReady=k=>!!(k&&VBUF[k]&&!VBUF[k].then);
+function voiceStop(){vTok++;if(vNow){try{vNow.stop()}catch(e){}vNow=null;}}
+function voicePlay(w,tx,fx){   // 그 대사의 길이(초)를 돌려준다. 아직 못 받았으면 1초 안에 받아지는 대로 튼다
+  const k=vKey(w,tx);if(!k)return 0;if(!AC||!save.sound)return VMAN[k];
+  voiceStop();const tok=vTok,t0=performance.now(),go=b=>{
+    if(!b||tok!==vTok||performance.now()-t0>1000)return;
+    const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;g.gain.value=1.15;let n=s;
+    if(fx){const hp=AC.createBiquadFilter(),lp=AC.createBiquadFilter();hp.type='highpass';lp.type='lowpass';
+      hp.frequency.value=fx==='phone'?420:300;lp.frequency.value=fx==='phone'?3000:3600;hp.Q.value=lp.Q.value=fx==='phone'?1.1:.8;n.connect(hp);hp.connect(lp);n=lp;g.gain.value=fx==='phone'?1.5:1.3;}
+    n.connect(g);g.connect(master);s.onended=()=>{if(vNow===s)vNow=null;};s.start();vNow=s;};
+  if(vReady(k))go(VBUF[k]);else{const p=vDecode(k);if(p&&p.then)p.then(go);}
+  return VMAN[k];}
+
 // 폰 진동: 맞히고 잡고 맞을 때 손에 짧게 온다 (안드로이드만 되고 아이폰은 조용히 넘어간다)
 const CAN_VIB=typeof navigator.vibrate==='function'&&matchMedia('(pointer:coarse)').matches;let vibAt=0;
 function buzz(p){if(!CAN_VIB||save.vib===false||document.hidden)return;const n=performance.now();if(n-vibAt<70)return;vibAt=n;try{navigator.vibrate(p)}catch(e){}}
@@ -1505,18 +1532,19 @@ const P={x:0,z:74,y:0,vy:0,vx:0,vz:0,yaw:PI,hp:100,st:100,stWait:0,tired:false,i
   ch:makeChar(heroLook())};
 // 사람 모델을 읽는다. 읽히는 대로 이미 서 있는 사람들도 바꿔 끼운다 (없거나 못 읽으면 빚어 만든 몸 그대로)
 const reQ=[];   // 추가 모델이 도착하면 갈아입힐 사람들. 한 프레임에 한 명씩 (한꺼번에 하면 화면이 멈칫한다)
-function loadModels(pack){for(const key in pack){
-  fetch(pack[key]).then(r=>r.arrayBuffer()).then(buf=>new GLTFLoader().parse(buf,'',gl=>{
+function loadModels(pack){const all=[];for(const key in pack){
+  all.push(fetch(pack[key]).then(r=>r.arrayBuffer()).then(buf=>new Promise(res=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(buf,'',gl=>{
     const m=gl.scene;m.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(m);MODELS[key]={scene:m,y0:bx.min.y};landOf(key,m);
     for(const ch of chars){if(!ch.g.parent)continue;if(ch.o.model===key)skinChar(ch);else if(ch.o.alt===key||ch.o.hero===key)reQ.push([ch,key]);}
-  },e=>console.warn('사람 모델을 읽지 못했습니다',key,e))).catch(()=>{});}}
+    res();
+  },e=>{console.warn('사람 모델을 읽지 못했습니다',key,e);res();}))).catch(()=>{}));}return Promise.all(all);}   // 모델은 m/ 폴더 glb(모양 압축·webp 그림)
 function reskin([ch,key]){if(!MODELS[key]||!ch.g.parent||ch.o.model===key||(ch.o.hero&&ch.o.model===ch.o.hero))return;
   let done=null;ch.g.traverse(q=>{if(q.isSkinnedMesh&&q.skeleton!==done){done=q.skeleton;q.skeleton.dispose();}});ch.sk=null;ch.face=null;ch.lv=undefined;ch.o.model=key;skinChar(ch);}
-loadModels(window.CHAR||{});
-const HFILE={prin:'h_prin.js?v=3',fem:'h_fem.js?v=3'};let heroQ=Promise.resolve();const heroLd={};
+const charP=loadModels(window.CHAR||{});   // 첫 사람 모델(강 선생·학생 둘). 시작 단추는 이게 오면 켠다
+const HFILE={prin:'h_prin.js?v=4',fem:'h_fem.js?v=4'};let heroQ=Promise.resolve();const heroLd={};
 function loadHero(k){const f=HFILE[k];if(!f||MODELS[HEROES[k].model]||heroLd[k])return;heroLd[k]=1;   // 교장·윤 선생 모델은 고를 때 받는다 (하나씩 차례로)
   heroQ=heroQ.then(()=>new Promise(res=>{const sc=document.createElement('script');sc.src=f;sc.onload=()=>{loadModels(window.CHARH||{});window.CHARH=null;res();};sc.onerror=()=>{heroLd[k]=0;res();};document.body.appendChild(sc);}));}
-function setHero(k){if(!HEROES[k])return;HERO=HEROES[k];save.hero=k;persist();loadHero(k);preFaces();preIntroVid();
+function setHero(k){if(!HEROES[k])return;HERO=HEROES[k];save.hero=k;persist();loadHero(k);preFaces();preIntroVid();vPre(clamp(save.mission|0,0,4));
   const old=P.ch;P.ch=makeChar(heroLook());P.ch.g.position.set(P.x,P.y,P.z);P.ch.g.rotation.y=P.yaw;freeChar(old);P.held=null;}
 loadHero(save.hero);
 let camYaw=PI,camPitch=.22,camDist=7.2,spdK=0;const CAMZ=[1,1.45,.7],CAMK=TOUCH?.72:1;   // 폰은 화면이 작아 카메라를 당긴다(사람이 크게 보이게)
@@ -2875,14 +2903,17 @@ const radioQ=[];let radioT=0;
 function radio(who,text,dur=3.4){radioQ.push([who,text,dur]);}
 function talkTick(rdt){
   const el=$('#radio'),live=S.mode==='play'||S.mode==='intro';if(live)radioT-=rdt;
-  if(radioT<=0){if(radioQ.length){const q=radioQ.shift();el.firstChild.textContent=HNM(q[0]);el.lastChild.textContent=HN(q[1]);el.className=q[0]==='강 선생'?'me':/백 선배|모르는 번호/.test(q[0])?'foe':'';el.hidden=false;radioT=q[2];
+  let hold=false;if(radioT<=0&&radioQ.length&&AC&&save.sound){const q=radioQ[0],k=vKey(q[0],HN(q[1]));if(k&&!vReady(k)&&(q.w=(q.w||0)+rdt)<.9){vDecode(k);hold=true;}}
+  if(radioT<=0&&!hold){if(radioQ.length){const q=radioQ.shift();el.firstChild.textContent=HNM(q[0]);el.lastChild.textContent=HN(q[1]);el.className=q[0]==='강 선생'?'me':/백 선배|모르는 번호/.test(q[0])?'foe':'';el.hidden=false;radioT=q[2];
+      const vd=voicePlay(q[0],HN(q[1]),/전화/.test(q[0])?'phone':/오 교감|영양 선생님/.test(q[0])?'radio':0);if(vd)radioT=Math.max(radioT,vd+.45);
       if(S.mode==='play'){if(/전화/.test(q[0])){tone(1180,.1,'sine',.07);tone(1180,.1,'sine',.07,0,.17);}else tone(880,.05,'square',.05);}}else if(!el.hidden)el.hidden=true;}
   for(let i=bubbles.length-1;i>=0;i--)if((bubbles[i].t-=rdt)<=0)bubbles.splice(i,1);
   if(S.nextT>0){if(S.mode==='play')S.nextT-=rdt;if(S.nextT<=0||S.mission||S.mode==='title')S.nextT=0;}
   const nx=$('#next'),on=S.nextT>0&&S.mode==='play';if(nx.hidden===on){nx.hidden=!on;if(on)nx.textContent=(TOUCH?'눌러서 ':'Enter · ')+(S.nextRe?(S.nextPh?'중간부터 다시 도전':'다시 도전'):'바로 시작')+' · '+MISSIONS[S.nextI].name;}
 }
 // 임무를 연다. ph를 주면 그 구간(중간 저장한 곳)부터 다시 한다
-function beginMission(i,warp,ph=0,quiet){hideClue();
+function vPre(i){if(!(i>=0&&i<SCN.length))return;for(const l of SCN[i].L)vFetch(vKey(l[0],HN(l[1])));const t=TALK[i];for(const q of[t.go,t.start,t.mid,...(t.win||[])])if(q)vFetch(vKey(q[0],HN(q[1])));}   // 그 임무의 대화 장면·무전 목소리를 미리 받아 둔다
+function beginMission(i,warp,ph=0,quiet){hideClue();vPre(i);vPre(i+1);
   const def=MISSIONS[i],p=def.ph[ph],scn=!ph&&!quiet&&!S.room&&i===save.mission&&S.scn!==i,go=()=>{
     if(warp&&!p.room&&!scn){const l=ph?p.at:def.loc;Object.assign(P,{x:l[0],z:l[1]+(ph?0:3),y:0,vy:0,kx:0,kz:0});collide(P,.5);resetMove();camYaw=PI;}
     S.armed=false;S.briefCd=1;startMission(i,ph);};
@@ -2948,7 +2979,7 @@ function updateMission(dt){
   if(!nearAny)S.armed=true;
   if(!m||m.busy)return;
   m.el+=dt;if(m.goal){goalMk.rotation.y+=dt;goalMk.material.opacity=.3+sin(S.t*4)*.1;}
-  if(!m.said&&TALK[m.i].mid){const b=m.d.boss||m.d.truck;if(b&&!b.dead&&b.maxHp>10&&b.hp<b.maxHp*.5){m.said=true;if(b.kind==='truck')radio(...TALK[m.i].mid);else say(b.x,b.z,TALK[m.i].mid[1],2.2,b.T.h+.4,'boss');}}
+  if(!m.said&&TALK[m.i].mid){const b=m.d.boss||m.d.truck;if(b&&!b.dead&&b.maxHp>10&&b.hp<b.maxHp*.5){m.said=true;if(b.kind==='truck')radio(...TALK[m.i].mid);else{say(b.x,b.z,TALK[m.i].mid[1],2.2,b.T.h+.4,'boss');voicePlay(TALK[m.i].mid[0],HN(TALK[m.i].mid[1]),0);}}}
   if(m.demOut){endMission(false);return;}
   if(m.time>0){m.time-=dt;if(m.time<=0){m.time=0;m.why=m.def.ph[m.ph].late||'시간이 다 됐습니다';endMission(false);return;}}
   const r=m.def.ph[m.ph].tick(m,dt);
@@ -3030,7 +3061,7 @@ const FOE=/백 선배|몰던 형|파는 형/;
 function nextLine(){
   const q=cine;if(!q||!q.L)return;q.li++;q.lt=0;if(q.li>=q.L.length){endIntro();return;}
   const[who,tx]=q.L[q.li],el=$('#cineSay');el.className=who==='강 선생'?'me':/백 선배|몰던 형|파는 형/.test(who)?'foe':'';el.firstChild.textContent=HNM(who);el.lastChild.textContent=HN(tx);q.ld=1.5+HN(tx).length*.075;
-  tone(who==='강 선생'?520:/백 선배|몰던 형|파는 형/.test(who)?300:700,.05,'square',.04);
+  const vd=voicePlay(who,HN(tx),0);if(vd)q.ld=Math.max(1.3,vd+.55);else tone(who==='강 선생'?520:/백 선배|몰던 형|파는 형/.test(who)?300:700,.05,'square',.04);
   if(q.ph)showFace(faceOf(who,q.L[q.li][2]|0),(who==='강 선생')===(q.sd>0)?'fr':'fl');   // 주인공 사진은 주인공이 선 쪽에, 상대 사진은 반대쪽에
 }
 function skipIntro(){const q=cine;if(!q)return;if(q.L){if(q.lt>.3)nextLine();}else if(q.t>.5)endIntro();}
@@ -3087,7 +3118,7 @@ function startIntro(m,o){   // o를 주면 임무가 아닌 장면(여는 장면
     playVid(v,o.img);}
 }
 function endIntro(){
-  if(!cine)return;const cm=cine.m,af=cine.after;cine=null;stopVid($('#cineVid'));S.mode='play';P.inv=Math.max(P.inv,1.5);
+  if(!cine)return;const cm=cine.m,af=cine.after;if(cine.L)voiceStop();cine=null;stopVid($('#cineVid'));S.mode='play';P.inv=Math.max(P.inv,1.5);
   $('#hud').classList.remove('cine');const el=$('#cine');el.classList.remove('on');el.classList.remove('pic');el.classList.remove('talk');el.classList.remove('fl','fr');setTimeout(()=>{if(!cine)el.hidden=true;},450);
   if(af)af();else if(S.mission===cm){const q=cm.room?TALK[cm.i].start:TALK[cm.i].go;if(q)radio(...q);}
 }
@@ -3430,15 +3461,15 @@ $('#keys').innerHTML=(TOUCH?[['왼쪽 화면','끌어서 이동. 끝까지 밀�
   .map(r=>'<b>'+r[0]+'</b><span>'+r[1]+'</span>').join('');
 $('#titleHint').textContent=TOUCH?'가로 화면으로 합니다. 조작은 «조작법»에 있습니다.':'WASD 이동 · 마우스 시점 · 클릭 붙잡기·주먹 · 오른쪽 단추로 겨누고 클릭하면 던지기 · Q 피하기 · Tab 무기 · F 타기·차 빌리기·들어가기·말 걸기 · 차 안에서 R 라디오';
 {const im=new Image();im.onload=()=>{$('#title').style.backgroundImage='url(img/title5.jpg?v=1)';};im.src='img/title5.jpg?v=1';}
-{const more=['h_vice.js?v=3','char2.js?v=1','h_loud.js?v=3','h_nutri.js?v=3','h_baek.js?v=3','h_thug.js?v=3'],next=()=>{const f=more.shift();if(!f)return;const sc=document.createElement('script');sc.src=f;
+{const more=['h_vice.js?v=4','char2.js?v=2','h_loud.js?v=4','h_nutri.js?v=4','h_baek.js?v=4','h_thug.js?v=4'],next=()=>{const f=more.shift();if(!f)return;const sc=document.createElement('script');sc.src=f;
   sc.onload=()=>{loadModels(window.CHARX||{});window.CHARX=null;setTimeout(next,400);};sc.onerror=()=>setTimeout(next,400);document.body.appendChild(sc);};setTimeout(next,1500);}   // 추가 사람 모델은 첫 화면이 뜬 뒤에 받는다
 {const boxes=[$('#pick'),$('#pzPick')],draw=()=>{const h0=Object.keys(HEROES).map(k=>{const h=HEROES[k];return '<button class="pk" role="radio" data-k="'+k+'" aria-checked="'+(h===HERO)+'"><img src="img/pick-'+k+'.jpg?v=4" alt=""><div><b>'+h.name+'</b><span>'+h.role+' · '+h.tr+'</span></div></button>';}).join('');for(const b of boxes)b.innerHTML=h0;};
   window.drawPick=draw;draw();for(const box of boxes)box.onclick=e=>{const b=e.target.closest('.pk');if(!b||HEROES[b.dataset.k]===HERO)return;
     if(box.id==='pzPick'&&(S.mission||P.veh||P.carry)){toast(S.mission?'임무 중에는 바꿀 수 없습니다. 임무를 마친 뒤에 바꾸세요.':P.veh?'탈것에서 내린 뒤에 바꾸세요.':'붙잡은 학생을 내려놓은 뒤에 바꾸세요.');return;}
     setHero(b.dataset.k);draw();sfx.step&&sfx.step();if(box.id==='pzPick')toast(HERO.name+'으로 바꿨습니다.');};}   // 선생님 고르기: 첫 화면과 멈춤 메뉴
-window.__ready=true;preFaces();preIntroVid();$('#btnStart').disabled=false;$('#btnStart').textContent='시작';
+window.__ready=true;preFaces();preIntroVid();vPre(clamp(save.mission|0,0,4));$('#btnStart').textContent='사람 불러오는 중';{let on=0;const go=()=>{if(on++)return;$('#btnStart').disabled=false;$('#btnStart').textContent=save.started?'이어하기':'시작';};charP.then(go);setTimeout(go,15000);}   // 사람 모델이 오면(늦어도 15초) 시작
 {const e=$('#err');if(window.__softed){e.textContent='그림 일부를 불러오지 못했습니다. 새로 고치면 다시 받습니다.';e.style.display='block';setTimeout(()=>{e.style.display='none';},8000);}else e.style.display='none';}
-if(save.started){$('#btnStart').textContent='이어하기';$('#btnNew').hidden=false;}
+if(save.started)$('#btnNew').hidden=false;
 $('#bigmap').onclick=()=>resume();
 $('#mapbox').addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();openMap();},{passive:false});
 $('#btnKeys').onclick=()=>{$('#pauseLab').textContent='방과후 소탕전 · 조작법';$('#noteWrap').hidden=true;$('#pResume').textContent='닫기';$('#pTitle').hidden=true;$('#pause').hidden=false;};
@@ -3508,7 +3539,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 // 검사용 손잡이. 내 컴퓨터에서 띄웠을 때만 연다
-if(/^(localhost|127\.0\.0\.1|)$/.test(location.hostname))window.__g={get q(){return qLv;},set fpo(v){FPO=v;},CPOSE,carry,addDemerit,get demerit(){return S.demerit;},get mis(){return S.mission;},PRINTX,HN,clueLater,showEnding,FOOT,lowerQ,applyDay,spawnVillain,MUS,get dayK(){return dayK;},melee,dodge,MEL,setPhase,CARRY,get ev(){return ev;},set evCd(v){evCd=v;},chasers,route,jack,NODE,RIDES,clearChasers,showPass,carHurt,sendBack,get ride(){return ride;},get gps(){return gps;},set rideCd(v){rideCd=v;},renderer,scene,S,P,get save(){return save;},villains,vehicles,students,enforcers,MISSIONS,startMission,endMission,hurtVillain,boxes,inSolid,LOST,projs,coins,rings,traffic,aimPt,cam(y,p){camYaw=y;if(p!==undefined)camPitch=p;},aim(v){aimHeld=!!v;},fx(v){if(v!==undefined)fxOn=!!v&&!!composer;return fxOn;},sky,sun,get aimK(){return aimK;},get cine(){return cine;},get target(){return target;},openWheel,closeWheel,wheelMove,openBrief,closeBrief,endIntro,quickNext,radioQ,begin:beginMission,goRoom,ROOMS,props,bubbles,step(n,dt=.033){for(let i=0;i<n&&S.mode==='play';i++)simStep(dt);},tryThrow,camera,playScene,skipIntro,bossCard,SCN,poseChar,key,joy,makeChar,getCu,isCU,FACE,updateCard,updateTalk,faceLight,FIMG,set fpo(v){FPO=v;},chars:()=>chars};
+if(/^(localhost|127\.0\.0\.1|)$/.test(location.hostname))window.__g={get q(){return qLv;},get vNow(){return vNow;},vKey,VMAN,VBUF,voicePlay,playScene,talkTick,radioQ,set fpo(v){FPO=v;},CPOSE,carry,addDemerit,get demerit(){return S.demerit;},get mis(){return S.mission;},PRINTX,HN,clueLater,showEnding,FOOT,lowerQ,applyDay,spawnVillain,MUS,get dayK(){return dayK;},melee,dodge,MEL,setPhase,CARRY,get ev(){return ev;},set evCd(v){evCd=v;},chasers,route,jack,NODE,RIDES,clearChasers,showPass,carHurt,sendBack,get ride(){return ride;},get gps(){return gps;},set rideCd(v){rideCd=v;},renderer,scene,S,P,get save(){return save;},villains,vehicles,students,enforcers,MISSIONS,startMission,endMission,hurtVillain,boxes,inSolid,LOST,projs,coins,rings,traffic,aimPt,cam(y,p){camYaw=y;if(p!==undefined)camPitch=p;},aim(v){aimHeld=!!v;},fx(v){if(v!==undefined)fxOn=!!v&&!!composer;return fxOn;},sky,sun,get aimK(){return aimK;},get cine(){return cine;},get target(){return target;},openWheel,closeWheel,wheelMove,openBrief,closeBrief,endIntro,quickNext,radioQ,begin:beginMission,goRoom,ROOMS,props,bubbles,step(n,dt=.033){for(let i=0;i<n&&S.mode==='play';i++)simStep(dt);},tryThrow,camera,playScene,skipIntro,bossCard,SCN,poseChar,key,joy,makeChar,getCu,isCU,FACE,updateCard,updateTalk,faceLight,FIMG,set fpo(v){FPO=v;},chars:()=>chars};
 
 </script>
 </body>
