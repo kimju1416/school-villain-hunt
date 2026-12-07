@@ -6,6 +6,7 @@
 브라우저에서 바로 됩니다. PC는 키보드·마우스, 폰은 가로 화면 터치로 합니다.
 
 - 하러 가기: https://kimju1416.github.io/school-villain-hunt/
+- 어떻게 만들었나(제작 가이드): https://kimju1416.github.io/school-villain-hunt/guide/
 
 ## 줄거리
 
